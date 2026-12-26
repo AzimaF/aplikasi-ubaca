@@ -1,0 +1,550 @@
+import 'package:flutter/material.dart';
+import '../../services/app_state.dart';
+import '../auth/login_screen.dart';
+
+class AccountScreen extends StatefulWidget {
+  const AccountScreen({super.key});
+
+  @override
+  State<AccountScreen> createState() => _AccountScreenState();
+}
+
+class _AccountScreenState extends State<AccountScreen> {
+  int _learningTimeLimitMinutes = 30;
+
+  void _keluarAkun() {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Keluar Akun'),
+        content: const Text('Apakah Anda yakin ingin keluar dari akun Ubaca?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            onPressed: () {
+              Navigator.pop(ctx);
+              appState.logout();
+              Navigator.pushAndRemoveUntil(
+                context,
+                MaterialPageRoute(builder: (context) => const LoginScreen()),
+                (route) => false,
+              );
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Berhasil keluar akun.')),
+              );
+            },
+            child: const Text('Ya, Keluar', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showChangeAvatarDialog() {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: const Text('Pilih Karakter Anak'),
+        content: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [
+            _buildAvatarOption(Icons.face, 'Budi', const Color(0xFF8D6E63), ctx),
+            _buildAvatarOption(Icons.face_3, 'Aisyah', const Color(0xFFE91E63), ctx),
+            _buildAvatarOption(Icons.pets, 'Ubaca', const Color(0xFFFF8C00), ctx),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAvatarOption(IconData icon, String label, Color color, BuildContext dialogContext) {
+    return GestureDetector(
+      onTap: () {
+        Navigator.pop(dialogContext);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Foto profil diubah menjadi $label!')),
+        );
+      },
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircleAvatar(
+            radius: 28,
+            backgroundColor: color.withValues(alpha: 0.15),
+            child: Icon(icon, color: color, size: 32),
+          ),
+          const SizedBox(height: 6),
+          Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+        ],
+      ),
+    );
+  }
+
+  void _showTimeLimitDialog() {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Atur Batas Belajar Harian'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [15, 30, 45, 60].map((minutes) {
+            return ListTile(
+              title: Text('$minutes Menit / Hari'),
+              trailing: _learningTimeLimitMinutes == minutes
+                  ? const Icon(Icons.check_circle, color: Colors.green)
+                  : null,
+              onTap: () {
+                setState(() => _learningTimeLimitMinutes = minutes);
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Batas belajar diatur ke $minutes menit sehari.')),
+                );
+              },
+            );
+          }).toList(),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: appState,
+      builder: (context, _) {
+        final emailDisplay = appState.userEmail.isNotEmpty ? appState.userEmail : 'adik.budi@gmail.com';
+
+        return Scaffold(
+          backgroundColor: const Color(0xFFF8F9FE),
+          appBar: _buildAppBar(),
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            child: Column(
+              children: [
+                _buildProfileHeader(emailDisplay),
+                const SizedBox(height: 18),
+                _buildStatsRow(),
+                const SizedBox(height: 18),
+                _buildGmailAccountCard(emailDisplay),
+                const SizedBox(height: 18),
+                _buildParentZone(),
+                const SizedBox(height: 26),
+                _buildLogoutButton(),
+                const SizedBox(height: 14),
+                const Text(
+                  'Versi Aplikasi Ubaca v2.4 • Ramah Anak',
+                  style: TextStyle(color: Colors.grey, fontSize: 12),
+                ),
+                const SizedBox(height: 30),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  AppBar _buildAppBar() {
+    return AppBar(
+      backgroundColor: const Color(0xFFF8F9FE),
+      elevation: 0,
+      title: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF3E0),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(Icons.person, color: Color(0xFFFF8C00)),
+          ),
+          const SizedBox(width: 12),
+          const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Ubaca',
+                style: TextStyle(
+                  color: Color(0xFF2D3142),
+                  fontWeight: FontWeight.bold,
+                  fontSize: 20,
+                ),
+              ),
+              Text('Profil Akun', style: TextStyle(color: Colors.grey, fontSize: 13)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProfileHeader(String email) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(26),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 15,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          const CircleAvatar(
+            radius: 44,
+            backgroundColor: Color(0xFF8D6E63),
+            child: Icon(Icons.face, size: 54, color: Colors.white),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE3F2FD),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.military_tech, color: Colors.orange, size: 16),
+                const SizedBox(width: 4),
+                Text(
+                  'Penjelajah Cilik Level ${appState.currentLevel}',
+                  style: const TextStyle(color: Color(0xFF1565C0), fontWeight: FontWeight.bold, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            appState.userName,
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Color(0xFF2D3142)),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            email,
+            style: const TextStyle(color: Colors.grey, fontSize: 13),
+          ),
+          const SizedBox(height: 16),
+          ElevatedButton.icon(
+            onPressed: _showChangeAvatarDialog,
+            icon: const Icon(Icons.camera_alt, color: Color(0xFF1565C0), size: 16),
+            label: const Text('Ganti Karakter', style: TextStyle(color: Color(0xFF1565C0), fontWeight: FontWeight.bold, fontSize: 13)),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFE3F2FD),
+              elevation: 0,
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            ),
+          ),
+          const SizedBox(height: 20),
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: Text('Pilih Maskot Favoritmu:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              _buildMascotOption(Icons.pets, 'Ubaca', const Color(0xFFBBDEFB)),
+              _buildMascotOption(Icons.pets, 'Kancil', const Color(0xFFB9F6CA)),
+              _buildMascotOption(Icons.cruelty_free, 'Harimau', const Color(0xFFFFE0B2)),
+              _buildMascotOption(Icons.smart_toy, 'Robot', const Color(0xFFE8EAF6)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMascotOption(IconData icon, String name, Color bgColor) {
+    bool isSelected = appState.selectedMascot == name;
+
+    return GestureDetector(
+      onTap: () {
+        appState.setMascot(name);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Maskot aktif diubah menjadi $name! 🌟'),
+            duration: const Duration(seconds: 1),
+          ),
+        );
+      },
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(13),
+            decoration: BoxDecoration(
+              color: bgColor,
+              shape: BoxShape.circle,
+              border: isSelected ? Border.all(color: const Color(0xFFFF8C00), width: 3) : null,
+            ),
+            child: Icon(icon, color: Colors.black54, size: 22),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            name,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+              color: isSelected ? const Color(0xFFE65100) : Colors.black87,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatsRow() {
+    return Row(
+      children: [
+        Expanded(
+          child: _buildStatCard(
+            Icons.star,
+            '${appState.stars}',
+            'Bintang',
+            const Color(0xFFFFF3E0),
+            Colors.orange,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _buildStatCard(
+            Icons.verified,
+            '${appState.completedLetters}',
+            'Huruf Selesai',
+            const Color(0xFFE3F2FD),
+            Colors.blue,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _buildStatCard(
+            Icons.local_fire_department,
+            '${appState.currentStreak} Hari',
+            'Belajar Rutin',
+            const Color(0xFFE8F5E9),
+            Colors.green,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStatCard(IconData icon, String value, String label, Color bgColor, Color iconColor) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(color: bgColor, shape: BoxShape.circle),
+            child: Icon(icon, color: iconColor, size: 18),
+          ),
+          const SizedBox(height: 8),
+          Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+          const SizedBox(height: 2),
+          Text(label, style: const TextStyle(color: Colors.grey, fontSize: 10), textAlign: TextAlign.center),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGmailAccountCard(String email) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: const BoxDecoration(
+                  color: Color(0xFFE8F0FE),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.g_mobiledata, color: Color(0xFF1A73E8), size: 24),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Akun Masuk (Google / Gmail)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                    Text('Terkoneksi langsung tanpa sandi', style: TextStyle(color: Colors.grey, fontSize: 11)),
+                  ],
+                ),
+              ),
+              const Icon(Icons.check_circle, color: Colors.green, size: 20),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF5F7FA),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.email_outlined, color: Colors.grey, size: 18),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    email,
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF2D3142)),
+                  ),
+                ),
+                const Text('Aktif', style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 12)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildParentZone() {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: const BoxDecoration(color: Color(0xFFE3F2FD), shape: BoxShape.circle),
+                child: const Icon(Icons.family_restroom, color: Colors.blue, size: 20),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Zona Orang Tua', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                    Text('Kendali durasi belajar & audio', style: TextStyle(color: Colors.grey, fontSize: 11)),
+                  ],
+                ),
+              ),
+              const Icon(Icons.shield_outlined, color: Colors.grey, size: 20),
+            ],
+          ),
+          const SizedBox(height: 16),
+          _buildParentControlItem(
+            icon: Icons.timer,
+            title: 'Batas Belajar Harian',
+            subtitle: '$_learningTimeLimitMinutes Menit / Hari (Sesuai Usia)',
+            trailing: InkWell(
+              onTap: _showTimeLimitDialog,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                decoration: BoxDecoration(color: const Color(0xFFE3F2FD), borderRadius: BorderRadius.circular(14)),
+                child: const Text('Atur', style: TextStyle(color: Colors.blue, fontWeight: FontWeight.bold, fontSize: 12)),
+              ),
+            ),
+          ),
+          const Divider(height: 24),
+          _buildParentControlItem(
+            icon: Icons.volume_up,
+            title: 'Musik & Efek Ceria',
+            subtitle: 'Suara tepuk tangan & bintang',
+            trailing: Switch(
+              value: appState.musicEnabled,
+              onChanged: (val) => appState.toggleMusic(val),
+              activeThumbColor: Colors.green,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildParentControlItem({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required Widget trailing,
+  }) {
+    return Row(
+      children: [
+        Icon(icon, color: Colors.grey, size: 20),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+              Text(subtitle, style: const TextStyle(color: Colors.grey, fontSize: 11)),
+            ],
+          ),
+        ),
+        trailing,
+      ],
+    );
+  }
+
+  Widget _buildLogoutButton() {
+    return SizedBox(
+      width: double.infinity,
+      child: OutlinedButton.icon(
+        onPressed: _keluarAkun,
+        icon: const Icon(Icons.logout, color: Colors.red, size: 18),
+        label: const Text('Keluar Akun', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold, fontSize: 14)),
+        style: OutlinedButton.styleFrom(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          side: const BorderSide(color: Colors.red, width: 1.5),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          backgroundColor: const Color(0xFFFFEBEE),
+        ),
+      ),
+    );
+  }
+}
