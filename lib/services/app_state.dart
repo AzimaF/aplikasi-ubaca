@@ -16,6 +16,7 @@ class AppState extends ChangeNotifier {
   bool focusIqro = true;
   String selectedMascot = 'Ubaca';
   String userAvatar = 'face'; // face, face_3, pets, etc.
+  String photoBase64 = ''; // Custom profile photo (base64 JPEG)
 
   // Real progress metrics (starts at 0 as requested, no fake static numbers)
   int stars = 0;
@@ -36,6 +37,7 @@ class AppState extends ChangeNotifier {
     bool focusIqro = true,
     String selectedMascot = 'Ubaca',
     String userAvatar = 'face',
+    String photoBase64 = '',
     int stars = 0,
     int completedLetters = 0,
     int currentStreak = 1,
@@ -50,6 +52,7 @@ class AppState extends ChangeNotifier {
     this.focusIqro = focusIqro;
     this.selectedMascot = selectedMascot;
     this.userAvatar = userAvatar;
+    this.photoBase64 = photoBase64;
     this.stars = stars;
     this.completedLetters = completedLetters;
     this.currentStreak = currentStreak;
@@ -67,6 +70,7 @@ class AppState extends ChangeNotifier {
     focusIqro = true;
     selectedMascot = 'Ubaca';
     userAvatar = 'face';
+    photoBase64 = '';
     stars = 0;
     completedLetters = 0;
     currentStreak = 1;
@@ -95,6 +99,13 @@ class AppState extends ChangeNotifier {
 
   void setAvatar(String avatar) {
     userAvatar = avatar;
+    photoBase64 = '';
+    notifyListeners();
+    authService.syncProgress();
+  }
+
+  void setProfilePhoto(String base64Image) {
+    photoBase64 = base64Image;
     notifyListeners();
     authService.syncProgress();
   }

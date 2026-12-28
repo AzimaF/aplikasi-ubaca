@@ -277,6 +277,7 @@ class AuthService {
         focusIqro: (data?['focusIqro'] as bool?) ?? true,
         selectedMascot: (data?['selectedMascot'] as String?) ?? 'Ubaca',
         userAvatar: (data?['userAvatar'] as String?) ?? 'face',
+        photoBase64: (data?['photoBase64'] as String?) ?? '',
         stars: (data?['stars'] as num?)?.toInt() ?? 0,
         completedLetters: (data?['completedLetters'] as num?)?.toInt() ?? 0,
         currentStreak: (data?['currentStreak'] as num?)?.toInt() ?? 1,
@@ -303,6 +304,7 @@ class AuthService {
         'currentLevel': appState.currentLevel,
         'selectedMascot': appState.selectedMascot,
         'userAvatar': appState.userAvatar,
+        'photoBase64': appState.photoBase64,
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
     } catch (_) {

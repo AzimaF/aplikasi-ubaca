@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../services/app_state.dart';
 import '../../services/auth_service.dart';
 import '../auth/login_screen.dart';
@@ -11,7 +13,43 @@ class AccountScreen extends StatefulWidget {
 }
 
 class _AccountScreenState extends State<AccountScreen> {
-  int _learningTimeLimitMinutes = 30;
+  final ImagePicker _imagePicker = ImagePicker();
+
+  Future<void> _pickProfilePhoto(ImageSource source) async {
+    try {
+      final XFile? picked = await _imagePicker.pickImage(
+        source: source,
+        maxWidth: 400,
+        maxHeight: 400,
+        imageQuality: 70,
+      );
+      if (picked == null) return;
+
+      final bytes = await picked.readAsBytes();
+      final base64Str = base64Encode(bytes);
+      appState.setProfilePhoto(base64Str);
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Foto profil berhasil diperbarui! 📸'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            source == ImageSource.camera
+                ? 'Kamera tidak tersedia atau izin ditolak. Coba pilih dari Galeri.'
+                : 'Gagal mengambil foto: $e',
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
 
   void _keluarAkun() {
     showDialog(
@@ -55,65 +93,78 @@ class _AccountScreenState extends State<AccountScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: const Text('Pilih Karakter Anak'),
-        content: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
+        title: const Text('Ganti Foto Profil'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _buildAvatarOption(Icons.face, 'Budi', const Color(0xFF8D6E63), ctx),
-            _buildAvatarOption(Icons.face_3, 'Aisyah', const Color(0xFFE91E63), ctx),
-            _buildAvatarOption(Icons.pets, 'Ubaca', const Color(0xFFFF8C00), ctx),
+            ListTile(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              tileColor: const Color(0xFFE3F2FD),
+              leading: const Icon(Icons.camera_alt, color: Color(0xFF1565C0)),
+              title: const Text('Ambil Foto (Kamera)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+              subtitle: const Text('Gunakan kamera perangkat', style: TextStyle(fontSize: 11)),
+              onTap: () {
+                Navigator.pop(ctx);
+                _pickProfilePhoto(ImageSource.camera);
+              },
+            ),
+            const SizedBox(height: 10),
+            ListTile(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              tileColor: const Color(0xFFFFF3E0),
+              leading: const Icon(Icons.photo_library, color: Color(0xFFE65100)),
+              title: const Text('Pilih dari Galeri', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+              subtitle: const Text('Ambil gambar dari penyimpanan', style: TextStyle(fontSize: 11)),
+              onTap: () {
+                Navigator.pop(ctx);
+                _pickProfilePhoto(ImageSource.gallery);
+              },
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Atau pilih karakter bawaan:',
+              style: TextStyle(fontSize: 12, color: Colors.grey, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _buildAvatarOption(Icons.face, 'face', 'Budi', const Color(0xFF8D6E63), ctx),
+                _buildAvatarOption(Icons.face_3, 'face_3', 'Aisyah', const Color(0xFFE91E63), ctx),
+                _buildAvatarOption(Icons.pets, 'pets', 'Ubaca', const Color(0xFFFF8C00), ctx),
+              ],
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildAvatarOption(IconData icon, String label, Color color, BuildContext dialogContext) {
-    return GestureDetector(
+  Widget _buildAvatarOption(IconData icon, String avatarKey, String label, Color color, BuildContext dialogContext) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      mouseCursor: SystemMouseCursors.click,
       onTap: () {
         Navigator.pop(dialogContext);
+        appState.setAvatar(avatarKey);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Foto profil diubah menjadi $label!')),
+          SnackBar(content: Text('Foto profil diubah menjadi karakter $label!')),
         );
       },
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          CircleAvatar(
-            radius: 28,
-            backgroundColor: color.withValues(alpha: 0.15),
-            child: Icon(icon, color: color, size: 32),
-          ),
-          const SizedBox(height: 6),
-          Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-        ],
-      ),
-    );
-  }
-
-  void _showTimeLimitDialog() {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Atur Batas Belajar Harian'),
-        content: Column(
+      child: Padding(
+        padding: const EdgeInsets.all(6),
+        child: Column(
           mainAxisSize: MainAxisSize.min,
-          children: [15, 30, 45, 60].map((minutes) {
-            return ListTile(
-              title: Text('$minutes Menit / Hari'),
-              trailing: _learningTimeLimitMinutes == minutes
-                  ? const Icon(Icons.check_circle, color: Colors.green)
-                  : null,
-              onTap: () {
-                setState(() => _learningTimeLimitMinutes = minutes);
-                Navigator.pop(ctx);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Batas belajar diatur ke $minutes menit sehari.')),
-                );
-              },
-            );
-          }).toList(),
+          children: [
+            CircleAvatar(
+              radius: 26,
+              backgroundColor: color.withValues(alpha: 0.15),
+              child: Icon(icon, color: color, size: 30),
+            ),
+            const SizedBox(height: 6),
+            Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+          ],
         ),
       ),
     );
@@ -138,8 +189,6 @@ class _AccountScreenState extends State<AccountScreen> {
                 _buildStatsRow(),
                 const SizedBox(height: 18),
                 _buildGmailAccountCard(emailDisplay),
-                const SizedBox(height: 18),
-                _buildParentZone(),
                 const SizedBox(height: 26),
                 _buildLogoutButton(),
                 const SizedBox(height: 14),
@@ -190,6 +239,55 @@ class _AccountScreenState extends State<AccountScreen> {
     );
   }
 
+  Widget _buildProfileAvatar() {
+    ImageProvider? photoProvider;
+    if (appState.photoBase64.isNotEmpty) {
+      try {
+        photoProvider = MemoryImage(base64Decode(appState.photoBase64));
+      } catch (_) {
+        photoProvider = null;
+      }
+    }
+
+    IconData fallbackIcon = Icons.face;
+    Color fallbackBg = const Color(0xFF8D6E63);
+    if (appState.userAvatar == 'face_3') {
+      fallbackIcon = Icons.face_3;
+      fallbackBg = const Color(0xFFE91E63);
+    } else if (appState.userAvatar == 'pets') {
+      fallbackIcon = Icons.pets;
+      fallbackBg = const Color(0xFFFF8C00);
+    }
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(50),
+      mouseCursor: SystemMouseCursors.click,
+      onTap: _showChangeAvatarDialog,
+      child: Stack(
+        alignment: Alignment.bottomRight,
+        children: [
+          CircleAvatar(
+            radius: 46,
+            backgroundColor: fallbackBg,
+            backgroundImage: photoProvider,
+            child: photoProvider == null
+                ? Icon(fallbackIcon, size: 54, color: Colors.white)
+                : null,
+          ),
+          Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFF8C00),
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white, width: 2),
+            ),
+            child: const Icon(Icons.camera_alt, color: Colors.white, size: 15),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildProfileHeader(String email) {
     return Container(
       width: double.infinity,
@@ -207,11 +305,7 @@ class _AccountScreenState extends State<AccountScreen> {
       ),
       child: Column(
         children: [
-          const CircleAvatar(
-            radius: 44,
-            backgroundColor: Color(0xFF8D6E63),
-            child: Icon(Icons.face, size: 54, color: Colors.white),
-          ),
+          _buildProfileAvatar(),
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
@@ -245,7 +339,7 @@ class _AccountScreenState extends State<AccountScreen> {
           ElevatedButton.icon(
             onPressed: _showChangeAvatarDialog,
             icon: const Icon(Icons.camera_alt, color: Color(0xFF1565C0), size: 16),
-            label: const Text('Ganti Karakter', style: TextStyle(color: Color(0xFF1565C0), fontWeight: FontWeight.bold, fontSize: 13)),
+            label: const Text('Ganti Foto Profil', style: TextStyle(color: Color(0xFF1565C0), fontWeight: FontWeight.bold, fontSize: 13)),
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFE3F2FD),
               elevation: 0,
@@ -649,96 +743,6 @@ class _AccountScreenState extends State<AccountScreen> {
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildParentZone() {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: const BoxDecoration(color: Color(0xFFE3F2FD), shape: BoxShape.circle),
-                child: const Icon(Icons.family_restroom, color: Colors.blue, size: 20),
-              ),
-              const SizedBox(width: 12),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Zona Orang Tua', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                    Text('Kendali durasi belajar & audio', style: TextStyle(color: Colors.grey, fontSize: 11)),
-                  ],
-                ),
-              ),
-              const Icon(Icons.shield_outlined, color: Colors.grey, size: 20),
-            ],
-          ),
-          const SizedBox(height: 16),
-          _buildParentControlItem(
-            icon: Icons.timer,
-            title: 'Batas Belajar Harian',
-            subtitle: '$_learningTimeLimitMinutes Menit / Hari (Sesuai Usia)',
-            trailing: InkWell(
-              onTap: _showTimeLimitDialog,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                decoration: BoxDecoration(color: const Color(0xFFE3F2FD), borderRadius: BorderRadius.circular(14)),
-                child: const Text('Atur', style: TextStyle(color: Colors.blue, fontWeight: FontWeight.bold, fontSize: 12)),
-              ),
-            ),
-          ),
-          const Divider(height: 24),
-          _buildParentControlItem(
-            icon: Icons.volume_up,
-            title: 'Musik & Efek Ceria',
-            subtitle: 'Suara tepuk tangan & bintang',
-            trailing: Switch(
-              value: appState.musicEnabled,
-              onChanged: (val) => appState.toggleMusic(val),
-              activeThumbColor: Colors.green,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildParentControlItem({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required Widget trailing,
-  }) {
-    return Row(
-      children: [
-        Icon(icon, color: Colors.grey, size: 20),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-              Text(subtitle, style: const TextStyle(color: Colors.grey, fontSize: 11)),
-            ],
-          ),
-        ),
-        trailing,
-      ],
     );
   }
 
