@@ -11,12 +11,8 @@ class RegisterScreen extends StatefulWidget {
 
 class _RegisterScreenState extends State<RegisterScreen> {
   final TextEditingController _emailCtrl = TextEditingController();
-  final TextEditingController _nameCtrl = TextEditingController();
   final TextEditingController _passwordCtrl = TextEditingController();
   final TextEditingController _confirmPasswordCtrl = TextEditingController();
-  String _selectedAge = '5-6 Tahun';
-  bool _focusLatin = true;
-  bool _focusIqro = true;
   bool _agreeTerms = true;
   bool _isLoading = false;
   bool _obscurePassword = true;
@@ -25,7 +21,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   void dispose() {
     _emailCtrl.dispose();
-    _nameCtrl.dispose();
     _passwordCtrl.dispose();
     _confirmPasswordCtrl.dispose();
     super.dispose();
@@ -70,12 +65,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   Future<void> _register() async {
     final email = _emailCtrl.text.trim();
-    final name = _nameCtrl.text.trim();
     final password = _passwordCtrl.text;
     final confirmPassword = _confirmPasswordCtrl.text;
 
     if (email.isEmpty) {
-      _showError('Harap masukkan alamat Gmail keluarga / orang tua.');
+      _showError('Harap masukkan alamat email Anda.');
       return;
     }
 
@@ -104,10 +98,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
       await authService.registerWithEmail(
         email: email,
         password: password,
-        name: name.isNotEmpty ? name : 'Petualang Cilik',
-        ageGroup: _selectedAge,
-        focusLatin: _focusLatin,
-        focusIqro: _focusIqro,
       );
       _goToHome('Akun $email berhasil didaftarkan! Selamat belajar 🎉');
     } on AuthException catch (e) {
@@ -187,7 +177,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         Padding(
                           padding: EdgeInsets.symmetric(horizontal: 12),
                           child: Text(
-                            'atau isi formulir profil anak',
+                            'atau daftar dengan email & kata sandi',
                             style: TextStyle(color: Colors.grey, fontSize: 12),
                           ),
                         ),
@@ -239,7 +229,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         color: Color(0xFFE3F2FD),
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(36)),
       ),
-      padding: const EdgeInsets.only(top: 10, bottom: 30),
+      padding: const EdgeInsets.only(top: 10, bottom: 26),
       child: Column(
         children: [
           Container(
@@ -260,27 +250,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 16),
-          Stack(
-            alignment: Alignment.bottomRight,
-            children: [
-              Container(
-                width: 90,
-                height: 90,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white,
-                  border: Border.all(color: const Color(0xFFFFCC80), width: 3),
-                ),
-                child: const Icon(Icons.face, size: 55, color: Color(0xFF8D6E63)),
-              ),
-              Container(
-                padding: const EdgeInsets.all(4),
-                decoration: const BoxDecoration(color: Color(0xFF00C853), shape: BoxShape.circle),
-                child: const Icon(Icons.check, color: Colors.white, size: 14),
-              ),
-            ],
-          ),
           const SizedBox(height: 14),
           const Text(
             'Buat Akun Baru Ubaca 🎉',
@@ -290,7 +259,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 32),
             child: Text(
-              'Belajar membaca fonik latin & iqro interaktif seru tanpa ribet kata sandi!',
+              'Cukup masukkan email & kata sandi, atau langsung daftar cepat dengan Google!',
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.black54, fontSize: 13, height: 1.4),
             ),
@@ -317,10 +286,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildInputLabel(Icons.email, 'Alamat Gmail Orang Tua / Keluarga'),
+          _buildInputLabel(Icons.email, 'Alamat Email'),
           TextField(
             controller: _emailCtrl,
             keyboardType: TextInputType.emailAddress,
+            enabled: !_isLoading,
             decoration: InputDecoration(
               hintText: 'contoh: ayah.budi@gmail.com',
               filled: true,
@@ -329,21 +299,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
             ),
           ),
-          const SizedBox(height: 18),
-
-          _buildInputLabel(Icons.child_care, 'Nama Panggilan Si Kecil', iconColor: Colors.green),
-          TextField(
-            controller: _nameCtrl,
-            enabled: !_isLoading,
-            decoration: InputDecoration(
-              hintText: 'Misal: Budi, Rayyan, atau Kayla',
-              filled: true,
-              fillColor: const Color(0xFFF5F7FA),
-              prefixIcon: const Icon(Icons.face, color: Colors.grey),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
-            ),
-          ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
 
           _buildInputLabel(Icons.lock, 'Kata Sandi (min. 6 karakter)', iconColor: Colors.deepOrange),
           TextField(
@@ -365,7 +321,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
 
           _buildInputLabel(Icons.lock_reset, 'Konfirmasi Kata Sandi', iconColor: Colors.deepOrange),
           TextField(
@@ -386,50 +342,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
             ),
+            onSubmitted: (_) => _isLoading ? null : _register(),
           ),
           const SizedBox(height: 18),
-
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _buildInputLabel(Icons.cake, 'Usia Anak', iconColor: Colors.orange),
-              const Text('Pilih satu', style: TextStyle(fontSize: 11, color: Colors.grey)),
-            ],
-          ),
-          const SizedBox(height: 6),
-          _buildAgeOption('3-4 Tahun', 'Pemula Fonik', Icons.toys),
-          const SizedBox(height: 6),
-          _buildAgeOption('5-6 Tahun', 'TK / PAUD', Icons.school),
-          const SizedBox(height: 6),
-          _buildAgeOption('7+ Tahun', 'SD / Lancar', Icons.menu_book),
-          const SizedBox(height: 18),
-
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _buildInputLabel(Icons.track_changes, 'Fokus Belajar Pertama', iconColor: Colors.blue),
-              const Text('Bisa pilih keduanya', style: TextStyle(fontSize: 11, color: Colors.grey)),
-            ],
-          ),
-          const SizedBox(height: 6),
-          _buildFocusOption(
-            'Membaca Fonik Latin',
-            'Kenal alfabet, suku kata, & gambar riang',
-            Icons.abc,
-            _focusLatin,
-            (val) => setState(() => _focusLatin = val),
-            const Color(0xFFBBDEFB),
-          ),
-          const SizedBox(height: 8),
-          _buildFocusOption(
-            'Iqro & Hijaiyah Ceria',
-            'Makhraj huruf & harakat Iqro 1-6',
-            Icons.menu_book_rounded,
-            _focusIqro,
-            (val) => setState(() => _focusIqro = val),
-            const Color(0xFFB9F6CA),
-          ),
-          const SizedBox(height: 20),
 
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -452,7 +367,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 22),
 
           SizedBox(
             width: double.infinity,
@@ -497,85 +412,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF2D3142)),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildAgeOption(String title, String subtitle, IconData icon) {
-    bool isSelected = _selectedAge == title;
-    return GestureDetector(
-      onTap: () => setState(() => _selectedAge = title),
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 3),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFFFF3E0) : const Color(0xFFF5F7FA),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: isSelected ? const Color(0xFFFF8C00) : Colors.transparent,
-            width: 1.5,
-          ),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, color: isSelected ? const Color(0xFFFF8C00) : Colors.grey, size: 20),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                title,
-                style: TextStyle(
-                  fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                  color: isSelected ? const Color(0xFFE65100) : Colors.black87,
-                ),
-              ),
-            ),
-            Text(subtitle, style: const TextStyle(fontSize: 11, color: Colors.grey)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFocusOption(
-    String title,
-    String desc,
-    IconData icon,
-    bool value,
-    ValueChanged<bool> onChanged,
-    Color activeColor,
-  ) {
-    return GestureDetector(
-      onTap: () => onChanged(!value),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: value ? activeColor.withValues(alpha: 0.25) : const Color(0xFFF5F7FA),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: value ? Colors.blue.shade700 : Colors.transparent,
-            width: 1.5,
-          ),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, color: value ? Colors.blue.shade800 : Colors.grey, size: 22),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                  Text(desc, style: const TextStyle(fontSize: 11, color: Colors.black54)),
-                ],
-              ),
-            ),
-            Checkbox(
-              value: value,
-              onChanged: (v) => onChanged(v ?? false),
-              activeColor: Colors.blue.shade700,
-            ),
-          ],
-        ),
       ),
     );
   }

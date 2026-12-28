@@ -69,10 +69,10 @@ class AuthService {
   Future<User> registerWithEmail({
     required String email,
     required String password,
-    required String name,
-    required String ageGroup,
-    required bool focusLatin,
-    required bool focusIqro,
+    String name = '',
+    String ageGroup = '5-6 Tahun',
+    bool focusLatin = true,
+    bool focusIqro = true,
   }) async {
     _ensureConfigured();
     try {
@@ -86,7 +86,11 @@ class AuthService {
         throw AuthException('Gagal membuat akun baru.');
       }
 
-      final displayName = name.trim().isNotEmpty ? name.trim() : 'Petualang Cilik';
+      final prefix = email.trim().split('@').first;
+      final derivedName = prefix.isNotEmpty
+          ? prefix[0].toUpperCase() + prefix.substring(1).replaceAll('.', ' ')
+          : 'Petualang Cilik';
+      final displayName = name.trim().isNotEmpty ? name.trim() : derivedName;
       await user.updateDisplayName(displayName);
 
       await _db.collection('users').doc(user.uid).set({

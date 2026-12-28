@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../services/auth_service.dart';
 import '../main_navigation.dart';
 import 'register_screen.dart';
@@ -11,10 +12,47 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  static const _kRememberMeKey = 'remember_me';
+  static const _kSavedEmailKey = 'saved_email';
+  static const _kSavedPasswordKey = 'saved_password';
+
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   bool _isLoading = false;
   bool _obscurePassword = true;
+  bool _rememberMe = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSavedCredentials();
+  }
+
+  Future<void> _loadSavedCredentials() async {
+    final prefs = await SharedPreferences.getInstance();
+    final remember = prefs.getBool(_kRememberMeKey) ?? false;
+    if (!mounted) return;
+    if (remember) {
+      setState(() {
+        _rememberMe = true;
+        _emailController.text = prefs.getString(_kSavedEmailKey) ?? '';
+        _passwordController.text = prefs.getString(_kSavedPasswordKey) ?? '';
+      });
+    }
+  }
+
+  Future<void> _saveOrClearCredentials(String email, String password) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (_rememberMe) {
+      await prefs.setBool(_kRememberMeKey, true);
+      await prefs.setString(_kSavedEmailKey, email);
+      await prefs.setString(_kSavedPasswordKey, password);
+    } else {
+      await prefs.setBool(_kRememberMeKey, false);
+      await prefs.remove(_kSavedEmailKey);
+      await prefs.remove(_kSavedPasswordKey);
+    }
+  }
 
   @override
   void dispose() {
@@ -84,6 +122,7 @@ class _LoginScreenState extends State<LoginScreen> {
         email: email,
         password: password,
       );
+      await _saveOrClearCredentials(email, password);
       _goToHome('Selamat datang kembali, ${user.displayName ?? user.email}! 🎉');
     } on AuthException catch (e) {
       _showError(e.message);
@@ -404,6 +443,34 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
             onSubmitted: (_) => _isLoading ? null : _loginWithEmailPassword(),
+          ),
+
+          const SizedBox(height: 8),
+
+          Row(
+            children: [
+              SizedBox(
+                width: 24,
+                height: 24,
+                child: Checkbox(
+                  value: _rememberMe,
+                  onChanged: _isLoading
+                      ? null
+                      : (val) => setState(() => _rememberMe = val ?? false),
+                  activeColor: const Color(0xFFFF8C00),
+                ),
+              ),
+              const SizedBox(width: 8),
+              GestureDetector(
+                onTap: _isLoading
+                    ? null
+                    : () => setState(() => _rememberMe = !_rememberMe),
+                child: const Text(
+                  'Ingat Saya (simpan email & kata sandi)',
+                  style: TextStyle(fontSize: 13, color: Color(0xFF2D3142)),
+                ),
+              ),
+            ],
           ),
 
           const SizedBox(height: 16),
