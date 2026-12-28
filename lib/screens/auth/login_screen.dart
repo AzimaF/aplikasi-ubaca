@@ -131,6 +131,104 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  void _showForgotPasswordDialog() {
+    final resetEmailCtrl = TextEditingController(text: _emailController.text.trim());
+    bool isSending = false;
+    String? errorText;
+
+    showDialog(
+      context: context,
+      barrierDismissible: !isSending,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+          title: const Text('Lupa Kata Sandi?'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Masukkan alamat email yang terdaftar. Kami akan mengirimkan tautan untuk mengatur ulang kata sandi aplikasi Anda.',
+                style: TextStyle(fontSize: 12, color: Colors.black54, height: 1.4),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: resetEmailCtrl,
+                keyboardType: TextInputType.emailAddress,
+                enabled: !isSending,
+                decoration: InputDecoration(
+                  labelText: 'Alamat Email',
+                  hintText: 'contoh: budi@gmail.com',
+                  prefixIcon: const Icon(Icons.email_outlined, color: Color(0xFFFF8C00)),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+              ),
+              if (errorText != null) ...[
+                const SizedBox(height: 10),
+                Text(errorText!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: isSending ? null : () => Navigator.pop(ctx),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFFF8C00),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              onPressed: isSending
+                  ? null
+                  : () async {
+                      final email = resetEmailCtrl.text.trim();
+                      if (email.isEmpty || !email.contains('@') || !email.contains('.')) {
+                        setDialogState(() => errorText = 'Masukkan alamat email yang valid.');
+                        return;
+                      }
+                      setDialogState(() {
+                        isSending = true;
+                        errorText = null;
+                      });
+                      try {
+                        await authService.sendPasswordResetEmail(email);
+                        if (!ctx.mounted) return;
+                        Navigator.pop(ctx);
+                        if (!mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Link reset kata sandi telah dikirim ke $email. Cek kotak masuk atau folder Spam! 📩',
+                            ),
+                            backgroundColor: Colors.green,
+                            duration: const Duration(seconds: 4),
+                          ),
+                        );
+                      } on AuthException catch (e) {
+                        setDialogState(() {
+                          isSending = false;
+                          errorText = e.message;
+                        });
+                      }
+                    },
+              child: isSending
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                    )
+                  : const Text(
+                      'Kirim Link Reset',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -466,17 +564,35 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
               const SizedBox(width: 8),
+              Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  mouseCursor: SystemMouseCursors.click,
+                  onTap: _isLoading
+                      ? null
+                      : () => setState(() => _rememberMe = !_rememberMe),
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                    child: Text(
+                      'Ingat Saya',
+                      style: TextStyle(fontSize: 13, color: Color(0xFF2D3142)),
+                    ),
+                  ),
+                ),
+              ),
               InkWell(
                 borderRadius: BorderRadius.circular(8),
                 mouseCursor: SystemMouseCursors.click,
-                onTap: _isLoading
-                    ? null
-                    : () => setState(() => _rememberMe = !_rememberMe),
+                onTap: _isLoading ? null : _showForgotPasswordDialog,
                 child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                   child: Text(
-                    'Ingat Saya (simpan email & kata sandi)',
-                    style: TextStyle(fontSize: 13, color: Color(0xFF2D3142)),
+                    'Lupa Kata Sandi?',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFFD84315),
+                    ),
                   ),
                 ),
               ),

@@ -160,6 +160,19 @@ class AuthService {
     appState.logout();
   }
 
+  /// Kirim email reset kata sandi via Firebase Authentication.
+  Future<void> sendPasswordResetEmail(String email) async {
+    _ensureConfigured();
+    try {
+      await _auth.sendPasswordResetEmail(email: email.trim());
+    } on FirebaseAuthException catch (e) {
+      throw AuthException(_mapFirebaseError(e));
+    } catch (e) {
+      if (e is AuthException) rethrow;
+      throw AuthException('Gagal mengirim email reset kata sandi: $e');
+    }
+  }
+
   /// Buat atau ganti kata sandi khusus aplikasi Ubaca (tidak mengubah sandi akun Google).
   Future<void> setOrUpdateAppPassword({
     String? currentPassword,
