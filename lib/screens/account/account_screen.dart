@@ -391,6 +391,94 @@ class _AccountScreenState extends State<AccountScreen> {
     );
   }
 
+  void _showEditUsernameDialog() {
+    final usernameCtrl = TextEditingController(
+      text: appState.username.isNotEmpty ? appState.username : '',
+    );
+    bool isSaving = false;
+    String? errorText;
+
+    showDialog(
+      context: context,
+      barrierDismissible: !isSaving,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+          title: const Text('Ganti Username'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Username dapat digunakan untuk masuk (login) bersama kata sandi aplikasi Anda. Gunakan huruf, angka, titik (.), atau underscore (_) tanpa spasi.',
+                style: TextStyle(fontSize: 12, color: Colors.black54, height: 1.4),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: usernameCtrl,
+                enabled: !isSaving,
+                decoration: InputDecoration(
+                  labelText: 'Username Baru',
+                  hintText: 'contoh: fauzan.azima',
+                  prefixIcon: const Icon(Icons.alternate_email, color: Color(0xFFFF8C00)),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+              ),
+              if (errorText != null) ...[
+                const SizedBox(height: 10),
+                Text(errorText!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: isSaving ? null : () => Navigator.pop(ctx),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFFF8C00),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              onPressed: isSaving
+                  ? null
+                  : () async {
+                      setDialogState(() {
+                        isSaving = true;
+                        errorText = null;
+                      });
+                      try {
+                        await authService.updateUsername(usernameCtrl.text);
+                        if (!ctx.mounted) return;
+                        Navigator.pop(ctx);
+                        if (!mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Username berhasil diubah menjadi @${appState.username}! ✨'),
+                            backgroundColor: Colors.green,
+                          ),
+                        );
+                      } on AuthException catch (e) {
+                        setDialogState(() {
+                          isSaving = false;
+                          errorText = e.message;
+                        });
+                      }
+                    },
+              child: isSaving
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                    )
+                  : const Text('Simpan', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _showPasswordDialog() {
     final hasPassword = authService.hasPasswordProvider;
     final currentPassCtrl = TextEditingController();
@@ -609,6 +697,57 @@ class _AccountScreenState extends State<AccountScreen> {
                   ),
                 ),
                 const Text('Aktif', style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 12)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF5F7FA),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.alternate_email, color: Colors.grey, size: 18),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Username',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF2D3142)),
+                      ),
+                      Text(
+                        appState.username.isNotEmpty
+                            ? '@${appState.username}'
+                            : 'Belum diatur (bisa dipakai untuk login)',
+                        style: const TextStyle(color: Colors.grey, fontSize: 11),
+                      ),
+                    ],
+                  ),
+                ),
+                Material(
+                  color: const Color(0xFFE3F2FD),
+                  borderRadius: BorderRadius.circular(12),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    mouseCursor: SystemMouseCursors.click,
+                    onTap: _showEditUsernameDialog,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      child: Text(
+                        appState.username.isNotEmpty ? 'Ganti' : 'Atur',
+                        style: const TextStyle(
+                          color: Color(0xFF1565C0),
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),

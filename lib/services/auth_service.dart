@@ -125,15 +125,31 @@ class AuthService {
     }
   }
 
-  /// Login menggunakan Email & Kata Sandi yang sudah terdaftar.
+  /// Login menggunakan Email atau Username + Kata Sandi.
   Future<User> signInWithEmail({
     required String email,
     required String password,
   }) async {
     _ensureConfigured();
     try {
+      String resolvedEmail = email.trim();
+
+      // Jika input tidak mengandung '@', anggap sebagai username dan cari emailnya di Firestore
+      if (!resolvedEmail.contains('@')) {
+        final lookup = await _db
+            .collection('usernames')
+            .doc(resolvedEmail.toLowerCase())
+            .get();
+        if (!lookup.exists || lookup.data()?['email'] == null) {
+          throw AuthException(
+            'Username "$resolvedEmail" tidak ditemukan. Periksa kembali atau masuk dengan email.',
+          );
+        }
+        resolvedEmail = (lookup.data()!['email'] as String).trim();
+      }
+
       final credential = await _auth.signInWithEmailAndPassword(
-        email: email.trim(),
+        email: resolvedEmail,
         password: password,
       );
 
@@ -150,6 +166,67 @@ class AuthService {
     } catch (e) {
       if (e is AuthException) rethrow;
       throw AuthException('Gagal masuk: $e');
+    }
+  }
+
+  /// Ganti username unik dan simpan mapping ke Firestore agar bisa dipakai login.
+  Future<void> updateUsername(String newUsername) async {
+    _ensureConfigured();
+    final user = _auth.currentUser;
+    if (user == null || user.email == null || user.email!.isEmpty) {
+      throw AuthException('Akun tidak ditemukan. Silakan masuk ulang.');
+    }
+
+    final trimmed = newUsername.trim();
+    final lower = trimmed.toLowerCase();
+
+    if (trimmed.length < 3) {
+      throw AuthException('Username minimal 3 karakter.');
+    }
+    if (!RegExp(r'^[a-zA-Z0-9._]+$').hasMatch(trimmed)) {
+      throw AuthException(
+        'Username hanya boleh berisi huruf, angka, titik (.), atau garis bawah (_), tanpa spasi.',
+      );
+    }
+
+    try {
+      final usernameDocRef = _db.collection('usernames').doc(lower);
+      final existing = await usernameDocRef.get();
+      if (existing.exists && existing.data()?['uid'] != user.uid) {
+        throw AuthException('Username "$trimmed" sudah dipakai pengguna lain. Pilih username lain.');
+      }
+
+      // Hapus mapping username lama jika berbeda
+      final oldLower = appState.username.trim().toLowerCase();
+      if (oldLower.isNotEmpty && oldLower != lower) {
+        final oldRef = _db.collection('usernames').doc(oldLower);
+        final oldDoc = await oldRef.get();
+        if (oldDoc.exists && oldDoc.data()?['uid'] == user.uid) {
+          await oldRef.delete();
+        }
+      }
+
+      // Simpan mapping username baru -> email & uid
+      await usernameDocRef.set({
+        'uid': user.uid,
+        'email': user.email!,
+        'username': trimmed,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
+      // Perbarui profil di koleksi users & Firebase Auth displayName
+      await _db.collection('users').doc(user.uid).set({
+        'username': trimmed,
+        'usernameLower': lower,
+        'name': trimmed,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+
+      await user.updateDisplayName(trimmed);
+      appState.setUsername(trimmed);
+    } catch (e) {
+      if (e is AuthException) rethrow;
+      throw AuthException('Gagal mengganti username: $e');
     }
   }
 
@@ -274,6 +351,7 @@ class AuthService {
         uid: user.uid,
         email: user.email ?? (data?['email'] as String? ?? ''),
         name: (data?['name'] as String?) ?? user.displayName ?? 'Petualang Cilik',
+        username: (data?['username'] as String?) ?? '',
         ageGroup: (data?['ageGroup'] as String?) ?? '5-6 Tahun',
         focusLatin: (data?['focusLatin'] as bool?) ?? true,
         focusIqro: (data?['focusIqro'] as bool?) ?? true,

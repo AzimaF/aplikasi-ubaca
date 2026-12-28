@@ -11,6 +11,7 @@ class AppState extends ChangeNotifier {
   String uid = '';
   String userEmail = '';
   String userName = 'Petualang Cilik';
+  String username = '';
   String ageGroup = '5-6 Tahun';
   bool focusLatin = true;
   bool focusIqro = true;
@@ -33,6 +34,7 @@ class AppState extends ChangeNotifier {
     required String uid,
     required String email,
     required String name,
+    String username = '',
     String ageGroup = '5-6 Tahun',
     bool focusLatin = true,
     bool focusIqro = true,
@@ -49,6 +51,7 @@ class AppState extends ChangeNotifier {
     this.uid = uid;
     userEmail = email.trim();
     userName = name.trim().isNotEmpty ? name.trim() : 'Petualang Cilik';
+    this.username = username.trim();
     this.ageGroup = ageGroup;
     this.focusLatin = focusLatin;
     this.focusIqro = focusIqro;
@@ -68,6 +71,7 @@ class AppState extends ChangeNotifier {
     uid = '';
     userEmail = '';
     userName = 'Petualang Cilik';
+    username = '';
     ageGroup = '5-6 Tahun';
     focusLatin = true;
     focusIqro = true;
@@ -133,6 +137,12 @@ class AppState extends ChangeNotifier {
     photoBase64 = base64Image;
     notifyListeners();
     authService.syncProgress();
+  }
+
+  void setUsername(String newUsername) {
+    username = newUsername.trim();
+    userName = newUsername.trim();
+    notifyListeners();
   }
 
   void setWritingTrack(bool writing) {

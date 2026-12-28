@@ -100,15 +100,11 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _loginWithEmailPassword() async {
-    final email = _emailController.text.trim();
+    final identifier = _emailController.text.trim();
     final password = _passwordController.text;
 
-    if (email.isEmpty) {
-      _showError('Harap masukkan alamat email Anda.');
-      return;
-    }
-    if (!email.contains('@') || !email.contains('.')) {
-      _showError('Format alamat email tidak valid (contoh: budi@gmail.com).');
+    if (identifier.isEmpty) {
+      _showError('Harap masukkan email atau username Anda.');
       return;
     }
     if (password.isEmpty) {
@@ -119,10 +115,10 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _isLoading = true);
     try {
       final user = await authService.signInWithEmail(
-        email: email,
+        email: identifier,
         password: password,
       );
-      await _saveOrClearCredentials(email, password);
+      await _saveOrClearCredentials(identifier, password);
       _goToHome('Selamat datang kembali, ${user.displayName ?? user.email}! 🎉');
     } on AuthException catch (e) {
       _showError(e.message);
@@ -427,7 +423,7 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
           const SizedBox(height: 6),
           const Text(
-            'Masuk dengan akun Google atau email terdaftar',
+            'Masuk dengan akun Google, email, atau username',
             textAlign: TextAlign.center,
             style: TextStyle(color: Colors.grey, fontSize: 12),
           ),
@@ -486,22 +482,22 @@ class _LoginScreenState extends State<LoginScreen> {
               Expanded(child: Divider()),
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: 12),
-                child: Text('atau ketik email', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                child: Text('atau ketik email / username', style: TextStyle(color: Colors.grey, fontSize: 12)),
               ),
               Expanded(child: Divider()),
             ],
           ),
           const SizedBox(height: 18),
 
-          // Custom Email & Password Input Fields
+          // Custom Email / Username & Password Input Fields
           TextField(
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
             enabled: !_isLoading,
             decoration: InputDecoration(
-              hintText: 'contoh: budi@gmail.com',
-              labelText: 'Alamat Gmail / Email',
-              prefixIcon: const Icon(Icons.email_outlined, color: Color(0xFFFF8C00)),
+              hintText: 'contoh: budi@gmail.com atau budi21',
+              labelText: 'Email atau Username',
+              prefixIcon: const Icon(Icons.person_outline, color: Color(0xFFFF8C00)),
               filled: true,
               fillColor: const Color(0xFFF5F7FA),
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
