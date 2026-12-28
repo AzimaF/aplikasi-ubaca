@@ -183,10 +183,8 @@ class AuthService {
     if (trimmed.length < 3) {
       throw AuthException('Username minimal 3 karakter.');
     }
-    if (!RegExp(r'^[a-zA-Z0-9._]+$').hasMatch(trimmed)) {
-      throw AuthException(
-        'Username hanya boleh berisi huruf, angka, titik (.), atau garis bawah (_), tanpa spasi.',
-      );
+    if (trimmed.contains('@')) {
+      throw AuthException('Username tidak boleh mengandung karakter @.');
     }
 
     try {
@@ -347,11 +345,34 @@ class AuthService {
     try {
       final doc = await _db.collection('users').doc(user.uid).get();
       final data = doc.data();
+      final resolvedName =
+          (data?['name'] as String?) ?? user.displayName ?? 'Petualang Cilik';
+      final storedUsername = (data?['username'] as String?) ?? '';
+      final resolvedUsername =
+          storedUsername.trim().isNotEmpty ? storedUsername.trim() : resolvedName;
+
+      // Pastikan mapping username -> email tersedia di Firestore agar langsung bisa dipakai login
+      if (resolvedUsername.isNotEmpty &&
+          !resolvedUsername.contains('@') &&
+          (user.email?.isNotEmpty ?? false)) {
+        final lower = resolvedUsername.toLowerCase();
+        final mapRef = _db.collection('usernames').doc(lower);
+        final mapDoc = await mapRef.get();
+        if (!mapDoc.exists) {
+          await mapRef.set({
+            'uid': user.uid,
+            'email': user.email!,
+            'username': resolvedUsername,
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+        }
+      }
+
       appState.setAuthenticatedUser(
         uid: user.uid,
         email: user.email ?? (data?['email'] as String? ?? ''),
-        name: (data?['name'] as String?) ?? user.displayName ?? 'Petualang Cilik',
-        username: (data?['username'] as String?) ?? '',
+        name: resolvedName,
+        username: resolvedUsername,
         ageGroup: (data?['ageGroup'] as String?) ?? '5-6 Tahun',
         focusLatin: (data?['focusLatin'] as bool?) ?? true,
         focusIqro: (data?['focusIqro'] as bool?) ?? true,

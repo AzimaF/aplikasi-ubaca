@@ -393,7 +393,7 @@ class _AccountScreenState extends State<AccountScreen> {
 
   void _showEditUsernameDialog() {
     final usernameCtrl = TextEditingController(
-      text: appState.username.isNotEmpty ? appState.username : '',
+      text: appState.username.isNotEmpty ? appState.username : appState.userName,
     );
     bool isSaving = false;
     String? errorText;
@@ -410,7 +410,7 @@ class _AccountScreenState extends State<AccountScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Username dapat digunakan untuk masuk (login) bersama kata sandi aplikasi Anda. Gunakan huruf, angka, titik (.), atau underscore (_) tanpa spasi.',
+                'Username ini tampil di profil dan dapat langsung digunakan untuk masuk (login) bersama kata sandi aplikasi Anda.',
                 style: TextStyle(fontSize: 12, color: Colors.black54, height: 1.4),
               ),
               const SizedBox(height: 14),
@@ -419,8 +419,8 @@ class _AccountScreenState extends State<AccountScreen> {
                 enabled: !isSaving,
                 decoration: InputDecoration(
                   labelText: 'Username Baru',
-                  hintText: 'contoh: fauzan.azima',
-                  prefixIcon: const Icon(Icons.alternate_email, color: Color(0xFFFF8C00)),
+                  hintText: 'contoh: Fauzan Azima',
+                  prefixIcon: const Icon(Icons.person_outline, color: Color(0xFFFF8C00)),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                 ),
               ),
@@ -454,7 +454,7 @@ class _AccountScreenState extends State<AccountScreen> {
                         if (!mounted) return;
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text('Username berhasil diubah menjadi @${appState.username}! ✨'),
+                            content: Text('Username berhasil diubah menjadi ${appState.username}! ✨'),
                             backgroundColor: Colors.green,
                           ),
                         );
@@ -709,7 +709,7 @@ class _AccountScreenState extends State<AccountScreen> {
             ),
             child: Row(
               children: [
-                const Icon(Icons.alternate_email, color: Colors.grey, size: 18),
+                const Icon(Icons.person_outline, color: Colors.grey, size: 18),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
@@ -720,9 +720,7 @@ class _AccountScreenState extends State<AccountScreen> {
                         style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF2D3142)),
                       ),
                       Text(
-                        appState.username.isNotEmpty
-                            ? '@${appState.username}'
-                            : 'Belum diatur (bisa dipakai untuk login)',
+                        appState.username.isNotEmpty ? appState.username : appState.userName,
                         style: const TextStyle(color: Colors.grey, fontSize: 11),
                       ),
                     ],
@@ -735,11 +733,11 @@ class _AccountScreenState extends State<AccountScreen> {
                     borderRadius: BorderRadius.circular(12),
                     mouseCursor: SystemMouseCursors.click,
                     onTap: _showEditUsernameDialog,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       child: Text(
-                        appState.username.isNotEmpty ? 'Ganti' : 'Atur',
-                        style: const TextStyle(
+                        'Ganti',
+                        style: TextStyle(
                           color: Color(0xFF1565C0),
                           fontWeight: FontWeight.bold,
                           fontSize: 12,
