@@ -219,6 +219,9 @@ class AuthService {
       }
       await user.reload();
     } on FirebaseAuthException catch (e) {
+      if (e.code == 'wrong-password' || e.code == 'invalid-credential') {
+        throw AuthException('Kata sandi lama salah. Silakan periksa kembali.');
+      }
       if (e.code == 'requires-recent-login') {
         throw AuthException(
           'Demi keamanan, silakan keluar lalu masuk kembali sebelum mengganti kata sandi.',
