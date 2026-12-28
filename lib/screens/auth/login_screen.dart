@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../services/auth_service.dart';
 import '../main_navigation.dart';
@@ -15,12 +17,15 @@ class _LoginScreenState extends State<LoginScreen> {
   static const _kRememberMeKey = 'remember_me';
   static const _kSavedEmailKey = 'saved_email';
   static const _kSavedPasswordKey = 'saved_password';
+  static const _kBiometricKey = 'biometric_enabled';
 
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
+  final LocalAuthentication _localAuth = LocalAuthentication();
   bool _isLoading = false;
   bool _obscurePassword = true;
   bool _rememberMe = false;
+  bool _biometricEnabled = false;
 
   @override
   void initState() {
@@ -31,13 +36,57 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _loadSavedCredentials() async {
     final prefs = await SharedPreferences.getInstance();
     final remember = prefs.getBool(_kRememberMeKey) ?? false;
+    final bioEnabled = prefs.getBool(_kBiometricKey) ?? false;
     if (!mounted) return;
-    if (remember) {
-      setState(() {
+    setState(() {
+      _biometricEnabled = bioEnabled;
+      if (remember) {
         _rememberMe = true;
         _emailController.text = prefs.getString(_kSavedEmailKey) ?? '';
         _passwordController.text = prefs.getString(_kSavedPasswordKey) ?? '';
-      });
+      }
+    });
+  }
+
+  Future<void> _loginWithBiometric() async {
+    if (kIsWeb) {
+      _showError('Login Biometrik / Face ID hanya tersedia di perangkat HP.');
+      return;
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    final savedEmail = prefs.getString(_kSavedEmailKey) ?? '';
+    final savedPassword = prefs.getString(_kSavedPasswordKey) ?? '';
+
+    if (savedEmail.isEmpty || savedPassword.isEmpty) {
+      _showError(
+        'Aktifkan "Ingat Saya" dan masuk sekali dengan email/username & kata sandi agar biometrik dapat digunakan.',
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+    try {
+      final didAuth = await _localAuth.authenticate(
+        localizedReason: 'Gunakan Sidik Jari atau Face ID untuk masuk ke Ubaca',
+        options: const AuthenticationOptions(
+          biometricOnly: false,
+          stickyAuth: true,
+        ),
+      );
+      if (!didAuth) return;
+
+      final user = await authService.signInWithEmail(
+        email: savedEmail,
+        password: savedPassword,
+      );
+      _goToHome('Berhasil masuk dengan Biometrik (${user.displayName ?? user.email})! 🔐');
+    } on AuthException catch (e) {
+      _showError(e.message);
+    } catch (e) {
+      _showError('Gagal autentikasi biometrik: $e');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -620,6 +669,28 @@ class _LoginScreenState extends State<LoginScreen> {
               shadowColor: const Color(0xFFFF8C00).withValues(alpha: 0.4),
             ),
           ),
+
+          if (_biometricEnabled && !kIsWeb) ...[
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: _isLoading ? null : _loginWithBiometric,
+              icon: const Icon(Icons.fingerprint_rounded, color: Color(0xFF7B1FA2), size: 22),
+              label: const Text(
+                'Masuk dengan Sidik Jari / Face ID',
+                style: TextStyle(
+                  color: Color(0xFF7B1FA2),
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
+              ),
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 13),
+                side: const BorderSide(color: Color(0xFF7B1FA2), width: 1.5),
+                backgroundColor: const Color(0xFFF3E5F5),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              ),
+            ),
+          ],
         ],
       ),
     );

@@ -1,6 +1,9 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:local_auth/local_auth.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../services/app_state.dart';
 import '../../services/auth_service.dart';
 import '../auth/login_screen.dart';
@@ -13,7 +16,108 @@ class AccountScreen extends StatefulWidget {
 }
 
 class _AccountScreenState extends State<AccountScreen> {
+  static const _kBiometricKey = 'biometric_enabled';
+  static const _kNotificationsKey = 'notifications_enabled';
+
   final ImagePicker _imagePicker = ImagePicker();
+  final LocalAuthentication _localAuth = LocalAuthentication();
+  bool _biometricEnabled = false;
+  bool _notificationsEnabled = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPreferences();
+  }
+
+  Future<void> _loadPreferences() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _biometricEnabled = prefs.getBool(_kBiometricKey) ?? false;
+      _notificationsEnabled = prefs.getBool(_kNotificationsKey) ?? true;
+    });
+  }
+
+  Future<void> _setBiometricEnabled(bool enable) async {
+    if (enable) {
+      if (kIsWeb) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Biometrik / Face ID hanya tersedia saat dibuka di HP (Android / iOS).'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+        return;
+      }
+
+      try {
+        final canCheck = await _localAuth.canCheckBiometrics;
+        final isSupported = await _localAuth.isDeviceSupported();
+        if (!canCheck && !isSupported) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Perangkat ini tidak mendukung Sidik Jari / Face ID.'),
+              backgroundColor: Colors.red,
+            ),
+          );
+          return;
+        }
+
+        final didAuth = await _localAuth.authenticate(
+          localizedReason: 'Verifikasi Sidik Jari / Face ID untuk mengaktifkan login biometrik Ubaca',
+          options: const AuthenticationOptions(
+            biometricOnly: false,
+            stickyAuth: true,
+          ),
+        );
+
+        if (!didAuth) return;
+      } catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Gagal memverifikasi biometrik: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_kBiometricKey, enable);
+    if (!mounted) return;
+    setState(() => _biometricEnabled = enable);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          enable
+              ? 'Login Biometrik / Face ID diaktifkan! 🔐'
+              : 'Login Biometrik / Face ID dinonaktifkan.',
+        ),
+        backgroundColor: enable ? Colors.green : Colors.grey.shade700,
+      ),
+    );
+  }
+
+  Future<void> _setNotificationsEnabled(bool enable) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_kNotificationsKey, enable);
+    if (!mounted) return;
+    setState(() => _notificationsEnabled = enable);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          enable
+              ? 'Notifikasi pengingat belajar diaktifkan! 🔔'
+              : 'Notifikasi pengingat belajar dinonaktifkan.',
+        ),
+        backgroundColor: enable ? Colors.green : Colors.grey.shade700,
+      ),
+    );
+  }
 
   Future<void> _pickProfilePhoto(ImageSource source) async {
     try {
@@ -162,6 +266,8 @@ class _AccountScreenState extends State<AccountScreen> {
                 _buildStatsRow(),
                 const SizedBox(height: 18),
                 _buildGmailAccountCard(emailDisplay),
+                const SizedBox(height: 18),
+                _buildSecurityAndNotificationCard(),
                 const SizedBox(height: 26),
                 _buildLogoutButton(),
                 const SizedBox(height: 14),
@@ -799,6 +905,186 @@ class _AccountScreenState extends State<AccountScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildSecurityAndNotificationCard() {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: const BoxDecoration(
+                  color: Color(0xFFF3E5F5),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.fingerprint, color: Color(0xFF7B1FA2), size: 22),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Keamanan & Notifikasi',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                    ),
+                    Text(
+                      'Atur login biometrik HP & pengingat belajar',
+                      style: TextStyle(color: Colors.grey, fontSize: 11),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          _buildRadioToggleItem(
+            icon: Icons.fingerprint_rounded,
+            iconColor: const Color(0xFF7B1FA2),
+            title: 'Login Biometrik / Face ID',
+            subtitle: 'Masuk cepat pakai sidik jari atau Face ID bawaan HP',
+            value: _biometricEnabled,
+            onChanged: _setBiometricEnabled,
+          ),
+          const Divider(height: 24),
+          _buildRadioToggleItem(
+            icon: Icons.notifications_active_rounded,
+            iconColor: const Color(0xFFFF8C00),
+            title: 'Notifikasi Pengingat',
+            subtitle: 'Pengingat jadwal belajar harian & misi aktif',
+            value: _notificationsEnabled,
+            onChanged: _setNotificationsEnabled,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRadioToggleItem({
+    required IconData icon,
+    required Color iconColor,
+    required String title,
+    required String subtitle,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icon, color: iconColor, size: 22),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                      color: Color(0xFF2D3142),
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(color: Colors.grey, fontSize: 11),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _buildRadioChoice(
+                label: 'Aktif',
+                selected: value,
+                activeColor: const Color(0xFF00C853),
+                onTap: () {
+                  if (!value) onChanged(true);
+                },
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _buildRadioChoice(
+                label: 'Nonaktif',
+                selected: !value,
+                activeColor: Colors.grey.shade700,
+                onTap: () {
+                  if (value) onChanged(false);
+                },
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRadioChoice({
+    required String label,
+    required bool selected,
+    required Color activeColor,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: selected ? activeColor.withValues(alpha: 0.12) : const Color(0xFFF5F7FA),
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        mouseCursor: SystemMouseCursors.click,
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: selected ? activeColor : Colors.transparent,
+              width: 1.5,
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                selected ? Icons.radio_button_checked : Icons.radio_button_off,
+                color: selected ? activeColor : Colors.grey,
+                size: 18,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+                  fontSize: 12,
+                  color: selected ? activeColor : Colors.black87,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
