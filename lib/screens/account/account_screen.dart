@@ -377,7 +377,167 @@ class _AccountScreenState extends State<AccountScreen> {
     );
   }
 
+  void _showPasswordDialog() {
+    final hasPassword = authService.hasPasswordProvider;
+    final currentPassCtrl = TextEditingController();
+    final newPassCtrl = TextEditingController();
+    final confirmPassCtrl = TextEditingController();
+    bool obscureCurrent = true;
+    bool obscureNew = true;
+    bool obscureConfirm = true;
+    bool isSaving = false;
+    String? errorText;
+
+    showDialog(
+      context: context,
+      barrierDismissible: !isSaving,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+          title: Text(hasPassword ? 'Ganti Kata Sandi Aplikasi' : 'Buat Kata Sandi Aplikasi'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  hasPassword
+                      ? 'Kata sandi ini hanya untuk masuk ke aplikasi Ubaca (tidak mengubah kata sandi akun Google Anda).'
+                      : 'Buat kata sandi khusus aplikasi Ubaca agar Anda juga bisa masuk dengan email & kata sandi (tidak mengubah sandi Gmail Anda).',
+                  style: const TextStyle(fontSize: 12, color: Colors.black54, height: 1.4),
+                ),
+                const SizedBox(height: 14),
+                if (hasPassword) ...[
+                  TextField(
+                    controller: currentPassCtrl,
+                    obscureText: obscureCurrent,
+                    enabled: !isSaving,
+                    decoration: InputDecoration(
+                      labelText: 'Kata Sandi Lama',
+                      prefixIcon: const Icon(Icons.lock_outline),
+                      suffixIcon: IconButton(
+                        icon: Icon(obscureCurrent ? Icons.visibility_off : Icons.visibility),
+                        onPressed: () => setDialogState(() => obscureCurrent = !obscureCurrent),
+                      ),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                TextField(
+                  controller: newPassCtrl,
+                  obscureText: obscureNew,
+                  enabled: !isSaving,
+                  decoration: InputDecoration(
+                    labelText: 'Kata Sandi Baru (min. 6 karakter)',
+                    prefixIcon: const Icon(Icons.lock),
+                    suffixIcon: IconButton(
+                      icon: Icon(obscureNew ? Icons.visibility_off : Icons.visibility),
+                      onPressed: () => setDialogState(() => obscureNew = !obscureNew),
+                    ),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: confirmPassCtrl,
+                  obscureText: obscureConfirm,
+                  enabled: !isSaving,
+                  decoration: InputDecoration(
+                    labelText: 'Konfirmasi Kata Sandi Baru',
+                    prefixIcon: const Icon(Icons.lock_reset),
+                    suffixIcon: IconButton(
+                      icon: Icon(obscureConfirm ? Icons.visibility_off : Icons.visibility),
+                      onPressed: () => setDialogState(() => obscureConfirm = !obscureConfirm),
+                    ),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                ),
+                if (errorText != null) ...[
+                  const SizedBox(height: 10),
+                  Text(errorText!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: isSaving ? null : () => Navigator.pop(ctx),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFFF8C00),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              onPressed: isSaving
+                  ? null
+                  : () async {
+                      final newPass = newPassCtrl.text;
+                      final confirmPass = confirmPassCtrl.text;
+                      final currentPass = currentPassCtrl.text;
+
+                      if (hasPassword && currentPass.isEmpty) {
+                        setDialogState(() => errorText = 'Masukkan kata sandi lama terlebih dahulu.');
+                        return;
+                      }
+                      if (newPass.length < 6) {
+                        setDialogState(() => errorText = 'Kata sandi baru minimal 6 karakter.');
+                        return;
+                      }
+                      if (newPass != confirmPass) {
+                        setDialogState(() => errorText = 'Konfirmasi kata sandi tidak cocok.');
+                        return;
+                      }
+
+                      setDialogState(() {
+                        isSaving = true;
+                        errorText = null;
+                      });
+
+                      try {
+                        await authService.setOrUpdateAppPassword(
+                          currentPassword: hasPassword ? currentPass : null,
+                          newPassword: newPass,
+                        );
+                        if (!ctx.mounted) return;
+                        Navigator.pop(ctx);
+                        if (!mounted) return;
+                        setState(() {});
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              hasPassword
+                                  ? 'Kata sandi aplikasi berhasil diganti! 🔐'
+                                  : 'Kata sandi aplikasi berhasil dibuat! Sekarang Anda bisa masuk pakai email & sandi ini. 🔐',
+                            ),
+                            backgroundColor: Colors.green,
+                          ),
+                        );
+                      } on AuthException catch (e) {
+                        setDialogState(() {
+                          isSaving = false;
+                          errorText = e.message;
+                        });
+                      }
+                    },
+              child: isSaving
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                    )
+                  : const Text('Simpan', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildGmailAccountCard(String email) {
+    final hasPassword = authService.hasPasswordProvider;
+
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -409,8 +569,8 @@ class _AccountScreenState extends State<AccountScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Akun Masuk (Google / Gmail)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                    Text('Terkoneksi langsung tanpa sandi', style: TextStyle(color: Colors.grey, fontSize: 11)),
+                    Text('Akun Masuk (Google / Email)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                    Text('Terhubung dengan Firebase Auth', style: TextStyle(color: Colors.grey, fontSize: 11)),
                   ],
                 ),
               ),
@@ -435,6 +595,55 @@ class _AccountScreenState extends State<AccountScreen> {
                   ),
                 ),
                 const Text('Aktif', style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 12)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF5F7FA),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.lock_outline, color: Colors.grey, size: 18),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Kata Sandi Aplikasi',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF2D3142)),
+                      ),
+                      Text(
+                        hasPassword ? '•••••••• (Aktif untuk login email)' : 'Belum diatur (hanya login Google)',
+                        style: const TextStyle(color: Colors.grey, fontSize: 11),
+                      ),
+                    ],
+                  ),
+                ),
+                Material(
+                  color: const Color(0xFFFFF3E0),
+                  borderRadius: BorderRadius.circular(12),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    mouseCursor: SystemMouseCursors.click,
+                    onTap: _showPasswordDialog,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      child: Text(
+                        hasPassword ? 'Ganti' : 'Buat Sandi',
+                        style: const TextStyle(
+                          color: Color(0xFFE65100),
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),

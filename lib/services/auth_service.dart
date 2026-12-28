@@ -24,6 +24,12 @@ class AuthService {
 
   User? get currentUser => isReady ? _auth.currentUser : null;
 
+  bool get hasPasswordProvider {
+    final user = currentUser;
+    if (user == null) return false;
+    return user.providerData.any((p) => p.providerId == 'password');
+  }
+
   Stream<User?> get authStateChanges =>
       isReady ? _auth.authStateChanges() : const Stream<User?>.empty();
 
@@ -152,6 +158,64 @@ class AuthService {
       await _auth.signOut();
     }
     appState.logout();
+  }
+
+  /// Buat atau ganti kata sandi khusus aplikasi Ubaca (tidak mengubah sandi akun Google).
+  Future<void> setOrUpdateAppPassword({
+    String? currentPassword,
+    required String newPassword,
+  }) async {
+    _ensureConfigured();
+    final user = _auth.currentUser;
+    if (user == null || user.email == null || user.email!.isEmpty) {
+      throw AuthException('Akun tidak ditemukan. Silakan masuk ulang.');
+    }
+
+    try {
+      if (!hasPasswordProvider) {
+        // User sebelumnya hanya login via Google -> tambahkan password khusus aplikasi
+        final cred = EmailAuthProvider.credential(
+          email: user.email!,
+          password: newPassword,
+        );
+        try {
+          await user.linkWithCredential(cred);
+        } on FirebaseAuthException catch (e) {
+          if (e.code == 'requires-recent-login') {
+            final googleProvider = GoogleAuthProvider();
+            if (kIsWeb) {
+              await user.reauthenticateWithPopup(googleProvider);
+            } else {
+              await user.reauthenticateWithProvider(googleProvider);
+            }
+            await user.linkWithCredential(cred);
+          } else {
+            rethrow;
+          }
+        }
+      } else {
+        // User sudah punya password aplikasi -> verifikasi sandi lama lalu perbarui
+        if (currentPassword != null && currentPassword.isNotEmpty) {
+          final cred = EmailAuthProvider.credential(
+            email: user.email!,
+            password: currentPassword,
+          );
+          await user.reauthenticateWithCredential(cred);
+        }
+        await user.updatePassword(newPassword);
+      }
+      await user.reload();
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'requires-recent-login') {
+        throw AuthException(
+          'Demi keamanan, silakan keluar lalu masuk kembali sebelum mengganti kata sandi.',
+        );
+      }
+      throw AuthException(_mapFirebaseError(e));
+    } catch (e) {
+      if (e is AuthException) rethrow;
+      throw AuthException('Gagal menyimpan kata sandi: $e');
+    }
   }
 
   /// Pastikan dokumen user ada di Firestore (misal saat pertama kali login Google).
