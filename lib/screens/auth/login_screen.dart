@@ -166,18 +166,23 @@ class _LoginScreenState extends State<LoginScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   const Text('Belum punya akun? ', style: TextStyle(color: Colors.grey)),
-                  GestureDetector(
+                  InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    mouseCursor: SystemMouseCursors.click,
                     onTap: () {
                       Navigator.push(
                         context,
                         MaterialPageRoute(builder: (context) => const RegisterScreen()),
                       );
                     },
-                    child: const Text(
-                      'Daftar Baru 🌟',
-                      style: TextStyle(
-                        color: Color(0xFFD84315),
-                        fontWeight: FontWeight.bold,
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                      child: Text(
+                        'Daftar Baru 🌟',
+                        style: TextStyle(
+                          color: Color(0xFFD84315),
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                   ),
@@ -461,13 +466,18 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              GestureDetector(
+              InkWell(
+                borderRadius: BorderRadius.circular(8),
+                mouseCursor: SystemMouseCursors.click,
                 onTap: _isLoading
                     ? null
                     : () => setState(() => _rememberMe = !_rememberMe),
-                child: const Text(
-                  'Ingat Saya (simpan email & kata sandi)',
-                  style: TextStyle(fontSize: 13, color: Color(0xFF2D3142)),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                  child: Text(
+                    'Ingat Saya (simpan email & kata sandi)',
+                    style: TextStyle(fontSize: 13, color: Color(0xFF2D3142)),
+                  ),
                 ),
               ),
             ],

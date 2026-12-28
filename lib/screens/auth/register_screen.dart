@@ -191,19 +191,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         const Text('Sudah punya akun Ubaca? ', style: TextStyle(color: Colors.grey)),
-                        GestureDetector(
-                          onTap: () => Navigator.pop(context),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFFE0B2),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: const Text(
-                              'Masuk di Sini →',
-                              style: TextStyle(
-                                color: Color(0xFFD84315),
-                                fontWeight: FontWeight.bold,
+                        Material(
+                          color: const Color(0xFFFFE0B2),
+                          borderRadius: BorderRadius.circular(20),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(20),
+                            mouseCursor: SystemMouseCursors.click,
+                            onTap: () => Navigator.pop(context),
+                            child: const Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                              child: Text(
+                                'Masuk di Sini →',
+                                style: TextStyle(
+                                  color: Color(0xFFD84315),
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
                           ),
