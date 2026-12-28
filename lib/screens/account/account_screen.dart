@@ -121,49 +121,22 @@ class _AccountScreenState extends State<AccountScreen> {
                 _pickProfilePhoto(ImageSource.gallery);
               },
             ),
-            const SizedBox(height: 16),
-            const Text(
-              'Atau pilih karakter bawaan:',
-              style: TextStyle(fontSize: 12, color: Colors.grey, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _buildAvatarOption(Icons.face, 'face', 'Budi', const Color(0xFF8D6E63), ctx),
-                _buildAvatarOption(Icons.face_3, 'face_3', 'Aisyah', const Color(0xFFE91E63), ctx),
-                _buildAvatarOption(Icons.pets, 'pets', 'Ubaca', const Color(0xFFFF8C00), ctx),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildAvatarOption(IconData icon, String avatarKey, String label, Color color, BuildContext dialogContext) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(16),
-      mouseCursor: SystemMouseCursors.click,
-      onTap: () {
-        Navigator.pop(dialogContext);
-        appState.setAvatar(avatarKey);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Foto profil diubah menjadi karakter $label!')),
-        );
-      },
-      child: Padding(
-        padding: const EdgeInsets.all(6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CircleAvatar(
-              radius: 26,
-              backgroundColor: color.withValues(alpha: 0.15),
-              child: Icon(icon, color: color, size: 30),
-            ),
-            const SizedBox(height: 6),
-            Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+            if (appState.photoBase64.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              ListTile(
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                tileColor: const Color(0xFFFFEBEE),
+                leading: const Icon(Icons.delete_outline, color: Colors.red),
+                title: const Text('Hapus Foto Profil', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.red)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  appState.setProfilePhoto('');
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Foto profil dihapus.')),
+                  );
+                },
+              ),
+            ],
           ],
         ),
       ),
@@ -345,59 +318,6 @@ class _AccountScreenState extends State<AccountScreen> {
               elevation: 0,
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            ),
-          ),
-          const SizedBox(height: 20),
-          const Align(
-            alignment: Alignment.centerLeft,
-            child: Text('Pilih Maskot Favoritmu:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildMascotOption(Icons.pets, 'Ubaca', const Color(0xFFBBDEFB)),
-              _buildMascotOption(Icons.pets, 'Kancil', const Color(0xFFB9F6CA)),
-              _buildMascotOption(Icons.cruelty_free, 'Harimau', const Color(0xFFFFE0B2)),
-              _buildMascotOption(Icons.smart_toy, 'Robot', const Color(0xFFE8EAF6)),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMascotOption(IconData icon, String name, Color bgColor) {
-    bool isSelected = appState.selectedMascot == name;
-
-    return GestureDetector(
-      onTap: () {
-        appState.setMascot(name);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Maskot aktif diubah menjadi $name! 🌟'),
-            duration: const Duration(seconds: 1),
-          ),
-        );
-      },
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(13),
-            decoration: BoxDecoration(
-              color: bgColor,
-              shape: BoxShape.circle,
-              border: isSelected ? Border.all(color: const Color(0xFFFF8C00), width: 3) : null,
-            ),
-            child: Icon(icon, color: Colors.black54, size: 22),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            name,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-              color: isSelected ? const Color(0xFFE65100) : Colors.black87,
             ),
           ),
         ],

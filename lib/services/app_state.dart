@@ -18,11 +18,12 @@ class AppState extends ChangeNotifier {
   String userAvatar = 'face'; // face, face_3, pets, etc.
   String photoBase64 = ''; // Custom profile photo (base64 JPEG)
 
-  // Real progress metrics (starts at 0 as requested, no fake static numbers)
+  // Real progress metrics (starts at 0, updated from real learning activity & synced with Firestore)
   int stars = 0;
   int completedLetters = 0;
-  int currentStreak = 1;
+  int currentStreak = 0;
   int currentLevel = 1;
+  String lastStudyDate = ''; // YYYY-MM-DD
   bool isWritingTrack = false;
 
   // Sound and settings
@@ -40,8 +41,9 @@ class AppState extends ChangeNotifier {
     String photoBase64 = '',
     int stars = 0,
     int completedLetters = 0,
-    int currentStreak = 1,
+    int currentStreak = 0,
     int currentLevel = 1,
+    String lastStudyDate = '',
   }) {
     isLoggedIn = true;
     this.uid = uid;
@@ -57,6 +59,7 @@ class AppState extends ChangeNotifier {
     this.completedLetters = completedLetters;
     this.currentStreak = currentStreak;
     this.currentLevel = currentLevel;
+    this.lastStudyDate = lastStudyDate;
     notifyListeners();
   }
 
@@ -73,8 +76,9 @@ class AppState extends ChangeNotifier {
     photoBase64 = '';
     stars = 0;
     completedLetters = 0;
-    currentStreak = 1;
+    currentStreak = 0;
     currentLevel = 1;
+    lastStudyDate = '';
     notifyListeners();
   }
 
@@ -84,9 +88,30 @@ class AppState extends ChangeNotifier {
     authService.syncProgress();
   }
 
+  String _formatDate(DateTime dt) =>
+      '${dt.year.toString().padLeft(4, '0')}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
+
+  void _updateDailyStreak() {
+    final now = DateTime.now();
+    final today = _formatDate(now);
+    final yesterday = _formatDate(now.subtract(const Duration(days: 1)));
+
+    if (lastStudyDate == today) {
+      if (currentStreak == 0) currentStreak = 1;
+    } else if (lastStudyDate == yesterday) {
+      currentStreak += 1;
+      lastStudyDate = today;
+    } else {
+      currentStreak = 1;
+      lastStudyDate = today;
+    }
+  }
+
   void completeLetter() {
     completedLetters++;
     stars += 10;
+    currentLevel = (completedLetters ~/ 5) + 1;
+    _updateDailyStreak();
     notifyListeners();
     authService.syncProgress();
   }

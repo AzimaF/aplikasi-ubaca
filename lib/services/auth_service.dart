@@ -109,8 +109,9 @@ class AuthService {
         'userAvatar': 'face',
         'stars': 0,
         'completedLetters': 0,
-        'currentStreak': 1,
+        'currentStreak': 0,
         'currentLevel': 1,
+        'lastStudyDate': '',
         'createdAt': FieldValue.serverTimestamp(),
       });
 
@@ -255,8 +256,9 @@ class AuthService {
         'userAvatar': 'face',
         'stars': 0,
         'completedLetters': 0,
-        'currentStreak': 1,
+        'currentStreak': 0,
         'currentLevel': 1,
+        'lastStudyDate': '',
         'createdAt': FieldValue.serverTimestamp(),
       });
     }
@@ -280,8 +282,9 @@ class AuthService {
         photoBase64: (data?['photoBase64'] as String?) ?? '',
         stars: (data?['stars'] as num?)?.toInt() ?? 0,
         completedLetters: (data?['completedLetters'] as num?)?.toInt() ?? 0,
-        currentStreak: (data?['currentStreak'] as num?)?.toInt() ?? 1,
+        currentStreak: (data?['currentStreak'] as num?)?.toInt() ?? 0,
         currentLevel: (data?['currentLevel'] as num?)?.toInt() ?? 1,
+        lastStudyDate: (data?['lastStudyDate'] as String?) ?? '',
       );
     } catch (_) {
       // Fallback ke data dasar FirebaseAuth jika Firestore sedang offline
@@ -302,6 +305,7 @@ class AuthService {
         'completedLetters': appState.completedLetters,
         'currentStreak': appState.currentStreak,
         'currentLevel': appState.currentLevel,
+        'lastStudyDate': appState.lastStudyDate,
         'selectedMascot': appState.selectedMascot,
         'userAvatar': appState.userAvatar,
         'photoBase64': appState.photoBase64,
