@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../services/app_state.dart';
+import '../../services/auth_service.dart';
 import '../main_navigation.dart';
 import 'register_screen.dart';
 
@@ -12,62 +12,84 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
   bool _isLoading = false;
+  bool _obscurePassword = true;
 
   @override
   void dispose() {
     _emailController.dispose();
+    _passwordController.dispose();
     super.dispose();
   }
 
-  void _proceedLogin(String email, {String? name}) {
-    appState.loginWithGmail(email, name: name);
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (context) => const MainNavigation()),
+  void _showError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Colors.red,
+      ),
     );
   }
 
-  void _loginWithGoogle() {
-    setState(() => _isLoading = true);
-    // Fast Gmail login
-    Future.delayed(const Duration(milliseconds: 500), () {
-      if (!mounted) return;
-      setState(() => _isLoading = false);
-      _proceedLogin('adik.budi@gmail.com', name: 'Adik Budi');
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Berhasil masuk dengan akun Google (adik.budi@gmail.com)! 🎉'),
-          backgroundColor: Colors.green,
-          duration: Duration(seconds: 2),
-        ),
-      );
-    });
+  void _goToHome(String successMessage) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(successMessage),
+        backgroundColor: Colors.green,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (context) => const MainNavigation()),
+      (route) => false,
+    );
   }
 
-  void _loginWithCustomEmail() {
+  Future<void> _loginWithGoogle() async {
+    setState(() => _isLoading = true);
+    try {
+      final user = await authService.signInWithGoogle();
+      _goToHome('Berhasil masuk dengan Google (${user.email ?? user.displayName})! 🎉');
+    } on AuthException catch (e) {
+      _showError(e.message);
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _loginWithEmailPassword() async {
     final email = _emailController.text.trim();
+    final password = _passwordController.text;
+
     if (email.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Harap masukkan alamat Gmail Anda.'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      _showError('Harap masukkan alamat email Anda.');
       return;
     }
-
     if (!email.contains('@') || !email.contains('.')) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Format alamat email tidak valid (contoh: budi@gmail.com).'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      _showError('Format alamat email tidak valid (contoh: budi@gmail.com).');
+      return;
+    }
+    if (password.isEmpty) {
+      _showError('Harap masukkan kata sandi Anda.');
       return;
     }
 
-    _proceedLogin(email);
+    setState(() => _isLoading = true);
+    try {
+      final user = await authService.signInWithEmail(
+        email: email,
+        password: password,
+      );
+      _goToHome('Selamat datang kembali, ${user.displayName ?? user.email}! 🎉');
+    } on AuthException catch (e) {
+      _showError(e.message);
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   @override
@@ -263,7 +285,7 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
           const SizedBox(height: 6),
           const Text(
-            'Mudah & aman tanpa perlu mengingat kode sandi',
+            'Masuk dengan akun Google atau email terdaftar',
             textAlign: TextAlign.center,
             style: TextStyle(color: Colors.grey, fontSize: 12),
           ),
@@ -329,10 +351,11 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
           const SizedBox(height: 18),
 
-          // Custom Gmail Input Field
+          // Custom Email & Password Input Fields
           TextField(
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
+            enabled: !_isLoading,
             decoration: InputDecoration(
               hintText: 'contoh: budi@gmail.com',
               labelText: 'Alamat Gmail / Email',
@@ -349,18 +372,57 @@ class _LoginScreenState extends State<LoginScreen> {
                 borderSide: const BorderSide(color: Color(0xFFFF8C00), width: 1.5),
               ),
             ),
-            onSubmitted: (_) => _loginWithCustomEmail(),
+          ),
+
+          const SizedBox(height: 12),
+
+          TextField(
+            controller: _passwordController,
+            obscureText: _obscurePassword,
+            enabled: !_isLoading,
+            decoration: InputDecoration(
+              hintText: 'Masukkan kata sandi',
+              labelText: 'Kata Sandi',
+              prefixIcon: const Icon(Icons.lock_outline, color: Color(0xFFFF8C00)),
+              suffixIcon: IconButton(
+                icon: Icon(
+                  _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                  color: Colors.grey,
+                ),
+                onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+              ),
+              filled: true,
+              fillColor: const Color(0xFFF5F7FA),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide.none,
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: const BorderSide(color: Color(0xFFFF8C00), width: 1.5),
+              ),
+            ),
+            onSubmitted: (_) => _isLoading ? null : _loginWithEmailPassword(),
           ),
 
           const SizedBox(height: 16),
 
           ElevatedButton.icon(
-            onPressed: _loginWithCustomEmail,
-            icon: const Text(
-              'Mulai Belajar Sekarang!',
-              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15),
-            ),
-            label: const Icon(Icons.rocket_launch, color: Colors.white, size: 18),
+            onPressed: _isLoading ? null : _loginWithEmailPassword,
+            icon: _isLoading
+                ? const SizedBox(
+                    height: 18,
+                    width: 18,
+                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                  )
+                : const Text(
+                    'Mulai Belajar Sekarang!',
+                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15),
+                  ),
+            label: _isLoading
+                ? const SizedBox.shrink()
+                : const Icon(Icons.rocket_launch, color: Colors.white, size: 18),
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFFF8C00),
               padding: const EdgeInsets.symmetric(vertical: 14),

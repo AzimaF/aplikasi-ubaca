@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'auth_service.dart';
 
 class AppState extends ChangeNotifier {
   static final AppState _instance = AppState._internal();
@@ -7,8 +8,12 @@ class AppState extends ChangeNotifier {
 
   // User auth state
   bool isLoggedIn = false;
+  String uid = '';
   String userEmail = '';
   String userName = 'Petualang Cilik';
+  String ageGroup = '5-6 Tahun';
+  bool focusLatin = true;
+  bool focusIqro = true;
   String selectedMascot = 'Ubaca';
   String userAvatar = 'face'; // face, face_3, pets, etc.
 
@@ -22,51 +27,76 @@ class AppState extends ChangeNotifier {
   // Sound and settings
   bool musicEnabled = true;
 
-  void loginWithGmail(String email, {String? name}) {
+  void setAuthenticatedUser({
+    required String uid,
+    required String email,
+    required String name,
+    String ageGroup = '5-6 Tahun',
+    bool focusLatin = true,
+    bool focusIqro = true,
+    String selectedMascot = 'Ubaca',
+    String userAvatar = 'face',
+    int stars = 0,
+    int completedLetters = 0,
+    int currentStreak = 1,
+    int currentLevel = 1,
+  }) {
     isLoggedIn = true;
+    this.uid = uid;
     userEmail = email.trim();
-    if (name != null && name.trim().isNotEmpty) {
-      userName = name.trim();
-    } else {
-      // Derive friendly name from email before '@'
-      final prefix = email.split('@').first;
-      if (prefix.isNotEmpty) {
-        userName = prefix[0].toUpperCase() + prefix.substring(1).replaceAll('.', ' ');
-      } else {
-        userName = 'Adik Budi';
-      }
-    }
+    userName = name.trim().isNotEmpty ? name.trim() : 'Petualang Cilik';
+    this.ageGroup = ageGroup;
+    this.focusLatin = focusLatin;
+    this.focusIqro = focusIqro;
+    this.selectedMascot = selectedMascot;
+    this.userAvatar = userAvatar;
+    this.stars = stars;
+    this.completedLetters = completedLetters;
+    this.currentStreak = currentStreak;
+    this.currentLevel = currentLevel;
     notifyListeners();
   }
 
   void logout() {
     isLoggedIn = false;
+    uid = '';
     userEmail = '';
     userName = 'Petualang Cilik';
+    ageGroup = '5-6 Tahun';
+    focusLatin = true;
+    focusIqro = true;
+    selectedMascot = 'Ubaca';
+    userAvatar = 'face';
     stars = 0;
     completedLetters = 0;
+    currentStreak = 1;
+    currentLevel = 1;
     notifyListeners();
   }
 
   void addStars(int count) {
     stars += count;
     notifyListeners();
+    authService.syncProgress();
   }
 
   void completeLetter() {
     completedLetters++;
     stars += 10;
     notifyListeners();
+    authService.syncProgress();
   }
 
   void setMascot(String mascot) {
     selectedMascot = mascot;
     notifyListeners();
+    authService.syncProgress();
   }
 
   void setAvatar(String avatar) {
     userAvatar = avatar;
     notifyListeners();
+    authService.syncProgress();
   }
 
   void setWritingTrack(bool writing) {

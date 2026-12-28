@@ -1,8 +1,19 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'firebase_options.dart';
 import 'screens/auth/login_screen.dart';
+import 'screens/main_navigation.dart';
+import 'services/auth_service.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  if (DefaultFirebaseOptions.isConfigured) {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+  }
   runApp(const UbacaApp());
 }
 
@@ -23,7 +34,52 @@ class UbacaApp extends StatelessWidget {
         textTheme: GoogleFonts.nunitoTextTheme(Theme.of(context).textTheme),
         useMaterial3: true,
       ),
-      home: const LoginScreen(),
+      home: const _AuthGate(),
+    );
+  }
+}
+
+class _AuthGate extends StatelessWidget {
+  const _AuthGate();
+
+  @override
+  Widget build(BuildContext context) {
+    if (!DefaultFirebaseOptions.isConfigured) {
+      return const LoginScreen();
+    }
+
+    return StreamBuilder<User?>(
+      stream: authService.authStateChanges,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Scaffold(
+            backgroundColor: Color(0xFFF8F9FE),
+            body: Center(
+              child: CircularProgressIndicator(color: Color(0xFFFF8C00)),
+            ),
+          );
+        }
+
+        final user = snapshot.data;
+        if (user != null) {
+          return FutureBuilder<void>(
+            future: authService.loadUserProfile(user),
+            builder: (context, profileSnap) {
+              if (profileSnap.connectionState == ConnectionState.waiting) {
+                return const Scaffold(
+                  backgroundColor: Color(0xFFF8F9FE),
+                  body: Center(
+                    child: CircularProgressIndicator(color: Color(0xFFFF8C00)),
+                  ),
+                );
+              }
+              return const MainNavigation();
+            },
+          );
+        }
+
+        return const LoginScreen();
+      },
     );
   }
 }

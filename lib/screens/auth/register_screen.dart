@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../services/app_state.dart';
+import '../../services/auth_service.dart';
 import '../main_navigation.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -12,23 +12,40 @@ class RegisterScreen extends StatefulWidget {
 class _RegisterScreenState extends State<RegisterScreen> {
   final TextEditingController _emailCtrl = TextEditingController();
   final TextEditingController _nameCtrl = TextEditingController();
+  final TextEditingController _passwordCtrl = TextEditingController();
+  final TextEditingController _confirmPasswordCtrl = TextEditingController();
   String _selectedAge = '5-6 Tahun';
   bool _focusLatin = true;
   bool _focusIqro = true;
   bool _agreeTerms = true;
+  bool _isLoading = false;
+  bool _obscurePassword = true;
+  bool _obscureConfirm = true;
 
   @override
   void dispose() {
     _emailCtrl.dispose();
     _nameCtrl.dispose();
+    _passwordCtrl.dispose();
+    _confirmPasswordCtrl.dispose();
     super.dispose();
   }
 
-  void _registerWithGoogle() {
-    appState.loginWithGmail('keluarga.budi@gmail.com', name: 'Adik Budi');
+  void _showError(String message) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Akun Google keluarga.budi@gmail.com berhasil didaftarkan! 🎉'),
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Colors.red,
+      ),
+    );
+  }
+
+  void _goToHome(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
         backgroundColor: Colors.green,
       ),
     );
@@ -39,50 +56,65 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
-  void _register() {
+  Future<void> _registerWithGoogle() async {
+    setState(() => _isLoading = true);
+    try {
+      final user = await authService.signInWithGoogle();
+      _goToHome('Akun Google ${user.email ?? ''} berhasil terdaftar & masuk! 🎉');
+    } on AuthException catch (e) {
+      _showError(e.message);
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _register() async {
     final email = _emailCtrl.text.trim();
     final name = _nameCtrl.text.trim();
+    final password = _passwordCtrl.text;
+    final confirmPassword = _confirmPasswordCtrl.text;
 
     if (email.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Harap masukkan alamat Gmail keluarga / orang tua.'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      _showError('Harap masukkan alamat Gmail keluarga / orang tua.');
       return;
     }
 
     if (!email.contains('@') || !email.contains('.')) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Format email tidak valid (contoh: ayah.budi@gmail.com).'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      _showError('Format email tidak valid (contoh: ayah.budi@gmail.com).');
+      return;
+    }
+
+    if (password.length < 6) {
+      _showError('Kata sandi minimal 6 karakter.');
+      return;
+    }
+
+    if (password != confirmPassword) {
+      _showError('Konfirmasi kata sandi tidak cocok.');
       return;
     }
 
     if (!_agreeTerms) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Harap setujui Syarat & Ketentuan ramah anak.'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      _showError('Harap setujui Syarat & Ketentuan ramah anak.');
       return;
     }
 
-    appState.loginWithGmail(
-      email,
-      name: name.isNotEmpty ? name : 'Petualang Cilik',
-    );
-
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (context) => const MainNavigation()),
-      (Route<dynamic> route) => false,
-    );
+    setState(() => _isLoading = true);
+    try {
+      await authService.registerWithEmail(
+        email: email,
+        password: password,
+        name: name.isNotEmpty ? name : 'Petualang Cilik',
+        ageGroup: _selectedAge,
+        focusLatin: _focusLatin,
+        focusIqro: _focusIqro,
+      );
+      _goToHome('Akun $email berhasil didaftarkan! Selamat belajar 🎉');
+    } on AuthException catch (e) {
+      _showError(e.message);
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   @override
@@ -128,7 +160,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ],
                       ),
                       child: OutlinedButton.icon(
-                        onPressed: _registerWithGoogle,
+                        onPressed: _isLoading ? null : _registerWithGoogle,
                         icon: const Icon(Icons.g_mobiledata, color: Colors.blue, size: 30),
                         label: const Text(
                           'Daftar Cepat dengan Google',
@@ -302,11 +334,56 @@ class _RegisterScreenState extends State<RegisterScreen> {
           _buildInputLabel(Icons.child_care, 'Nama Panggilan Si Kecil', iconColor: Colors.green),
           TextField(
             controller: _nameCtrl,
+            enabled: !_isLoading,
             decoration: InputDecoration(
               hintText: 'Misal: Budi, Rayyan, atau Kayla',
               filled: true,
               fillColor: const Color(0xFFF5F7FA),
               prefixIcon: const Icon(Icons.face, color: Colors.grey),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+            ),
+          ),
+          const SizedBox(height: 18),
+
+          _buildInputLabel(Icons.lock, 'Kata Sandi (min. 6 karakter)', iconColor: Colors.deepOrange),
+          TextField(
+            controller: _passwordCtrl,
+            obscureText: _obscurePassword,
+            enabled: !_isLoading,
+            decoration: InputDecoration(
+              hintText: 'Buat kata sandi akun',
+              filled: true,
+              fillColor: const Color(0xFFF5F7FA),
+              prefixIcon: const Icon(Icons.lock_outline, color: Colors.grey),
+              suffixIcon: IconButton(
+                icon: Icon(
+                  _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                  color: Colors.grey,
+                ),
+                onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+              ),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          _buildInputLabel(Icons.lock_reset, 'Konfirmasi Kata Sandi', iconColor: Colors.deepOrange),
+          TextField(
+            controller: _confirmPasswordCtrl,
+            obscureText: _obscureConfirm,
+            enabled: !_isLoading,
+            decoration: InputDecoration(
+              hintText: 'Ulangi kata sandi',
+              filled: true,
+              fillColor: const Color(0xFFF5F7FA),
+              prefixIcon: const Icon(Icons.lock_outline, color: Colors.grey),
+              suffixIcon: IconButton(
+                icon: Icon(
+                  _obscureConfirm ? Icons.visibility_off : Icons.visibility,
+                  color: Colors.grey,
+                ),
+                onPressed: () => setState(() => _obscureConfirm = !_obscureConfirm),
+              ),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
             ),
           ),
@@ -380,12 +457,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
-              onPressed: _register,
-              icon: const Text(
-                'Buat Akun & Mulai Belajar!',
-                style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
-              ),
-              label: const Icon(Icons.rocket_launch, color: Colors.white),
+              onPressed: _isLoading ? null : _register,
+              icon: _isLoading
+                  ? const SizedBox(
+                      height: 18,
+                      width: 18,
+                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                    )
+                  : const Text(
+                      'Buat Akun & Mulai Belajar!',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
+                    ),
+              label: _isLoading
+                  ? const SizedBox.shrink()
+                  : const Icon(Icons.rocket_launch, color: Colors.white),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFFFF8C00),
                 padding: const EdgeInsets.symmetric(vertical: 15),

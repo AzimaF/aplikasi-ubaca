@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../services/app_state.dart';
+import '../../services/auth_service.dart';
 import '../auth/login_screen.dart';
 
 class AccountScreen extends StatefulWidget {
@@ -29,9 +30,10 @@ class _AccountScreenState extends State<AccountScreen> {
               backgroundColor: Colors.red,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
-            onPressed: () {
+            onPressed: () async {
               Navigator.pop(ctx);
-              appState.logout();
+              await authService.signOut();
+              if (!mounted) return;
               Navigator.pushAndRemoveUntil(
                 context,
                 MaterialPageRoute(builder: (context) => const LoginScreen()),
@@ -122,7 +124,7 @@ class _AccountScreenState extends State<AccountScreen> {
     return ListenableBuilder(
       listenable: appState,
       builder: (context, _) {
-        final emailDisplay = appState.userEmail.isNotEmpty ? appState.userEmail : 'adik.budi@gmail.com';
+        final emailDisplay = appState.userEmail.isNotEmpty ? appState.userEmail : '-';
 
         return Scaffold(
           backgroundColor: const Color(0xFFF8F9FE),
