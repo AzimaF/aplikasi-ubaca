@@ -39,11 +39,11 @@ class DefaultFirebaseOptions {
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'YOUR_ANDROID_API_KEY',
-    appId: 'YOUR_ANDROID_APP_ID',
-    messagingSenderId: 'YOUR_MESSAGING_SENDER_ID',
-    projectId: 'YOUR_PROJECT_ID',
-    storageBucket: 'YOUR_PROJECT_ID.firebasestorage.app',
+    apiKey: 'AIzaSyCATru89Ik00Ekz41mqgQ_qHFvTTSvHU2Y',
+    appId: '1:217121378280:web:3e6249051b76fa0f171e5d',
+    messagingSenderId: '217121378280',
+    projectId: 'aplikasi-ubaca',
+    storageBucket: 'aplikasi-ubaca.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(

@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'home/home_screen.dart';
-import 'level/level_screen.dart';
-import 'training/training_screen.dart';
+import 'mission/mission_screen.dart';
 import 'account/account_screen.dart';
 
 class MainNavigation extends StatefulWidget {
@@ -26,19 +25,18 @@ class _MainNavigationState extends State<MainNavigation> {
   @override
   void initState() {
     super.initState();
-    _currentIndex = widget.initialIndex;
+    _currentIndex = widget.initialIndex.clamp(0, 2);
   }
 
   void setTab(int index) {
     setState(() {
-      _currentIndex = index;
+      _currentIndex = index.clamp(0, 2);
     });
   }
 
   final List<Widget> _screens = const [
     HomeScreen(),
-    LevelScreen(),
-    TrainingScreen(),
+    MissionScreen(),
     AccountScreen(),
   ];
 
@@ -73,17 +71,12 @@ class _MainNavigationState extends State<MainNavigation> {
               BottomNavigationBarItem(
                 icon: Icon(CupertinoIcons.home),
                 activeIcon: Icon(CupertinoIcons.house_fill),
-                label: 'Beranda',
+                label: 'Home',
               ),
               BottomNavigationBarItem(
-                icon: Icon(CupertinoIcons.book),
-                activeIcon: Icon(CupertinoIcons.book_fill),
-                label: 'Level',
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(CupertinoIcons.star),
-                activeIcon: Icon(CupertinoIcons.star_fill),
-                label: 'Latihan',
+                icon: Icon(CupertinoIcons.rosette),
+                activeIcon: Icon(CupertinoIcons.rosette),
+                label: 'Misi',
               ),
               BottomNavigationBarItem(
                 icon: Icon(CupertinoIcons.person),
