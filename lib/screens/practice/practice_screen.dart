@@ -74,23 +74,30 @@ class _PracticeScreenState extends State<PracticeScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Zona Latihan Mandiri',
-                            style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF2D3142),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Zona Latihan Mandiri',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF2D3142),
+                              ),
                             ),
-                          ),
-                          Text(
-                            'Terbuka $unlockedCount / $totalCards materi sesuai Level di Home',
-                            style: const TextStyle(fontSize: 12, color: Colors.grey),
-                          ),
-                        ],
+                            Text(
+                              'Terbuka $unlockedCount / $totalCards materi sesuai Level di Home',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 11, color: Colors.grey),
+                            ),
+                          ],
+                        ),
                       ),
+                      const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                         decoration: BoxDecoration(
@@ -98,7 +105,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: Text(
-                          isArabic ? '🇸🇦 Arab' : '🇮🇩 Indonesia',
+                          isArabic ? '🇸🇦 AR' : '🇮🇩 ID',
                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
                         ),
                       ),
