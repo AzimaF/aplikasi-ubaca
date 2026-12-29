@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'auth_service.dart';
+import 'notification_service.dart';
+import 'widget_service.dart';
 
 class AppState extends ChangeNotifier {
   static final AppState _instance = AppState._internal();
@@ -65,6 +67,23 @@ class AppState extends ChangeNotifier {
     this.currentLevel = currentLevel;
     this.lastStudyDate = lastStudyDate;
     notifyListeners();
+    _syncMobileWidgetAndReminders();
+  }
+
+  bool get hasStudiedToday => lastStudyDate == _formatDate(DateTime.now());
+
+  void _syncMobileWidgetAndReminders() {
+    WidgetService.updateStreakWidget(
+      streak: currentStreak,
+      stars: stars,
+      studiedToday: hasStudiedToday,
+    );
+    if (uid.isNotEmpty) {
+      notificationService.syncFcmToken(uid);
+      notificationService.scheduleDailyReminders(
+        alreadyStudiedToday: hasStudiedToday,
+      );
+    }
   }
 
   void logout() {
@@ -139,6 +158,7 @@ class AppState extends ChangeNotifier {
     final streakUpdated = _updateDailyStreak();
     notifyListeners();
     authService.syncProgress();
+    _syncMobileWidgetAndReminders();
     return streakUpdated;
   }
 

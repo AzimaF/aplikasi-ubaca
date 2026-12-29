@@ -6,6 +6,7 @@ import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../services/app_state.dart';
 import '../../services/auth_service.dart';
+import '../../services/notification_service.dart';
 import '../auth/login_screen.dart';
 
 class AccountScreen extends StatefulWidget {
@@ -105,13 +106,20 @@ class _AccountScreenState extends State<AccountScreen> {
   Future<void> _setNotificationsEnabled(bool enable) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_kNotificationsKey, enable);
+    if (enable) {
+      await notificationService.scheduleDailyReminders(
+        alreadyStudiedToday: appState.hasStudiedToday,
+      );
+    } else {
+      await notificationService.cancelAllReminders();
+    }
     if (!mounted) return;
     setState(() => _notificationsEnabled = enable);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
           enable
-              ? 'Notifikasi pengingat belajar diaktifkan! 🔔'
+              ? 'Pengingat harian (07:00, 13:00, 20:00, 23:00) diaktifkan! 🔔'
               : 'Notifikasi pengingat belajar dinonaktifkan.',
         ),
         backgroundColor: enable ? Colors.green : Colors.grey.shade700,
