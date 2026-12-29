@@ -314,7 +314,14 @@ class _LessonScreenState extends State<LessonScreen> {
               duration: const Duration(milliseconds: 650),
               curve: Curves.elasticOut,
               builder: (_, scale, child) => Transform.scale(scale: scale, child: child),
-              child: const Icon(Icons.emoji_events_rounded, color: Color(0xFFFFB300), size: 64),
+              child: ClipOval(
+                child: Image.asset(
+                  'public/ubaca_app_logo.png',
+                  width: 88,
+                  height: 88,
+                  fit: BoxFit.cover,
+                ),
+              ),
             ),
             const SizedBox(height: 8),
             const Text(
@@ -431,10 +438,27 @@ class _LessonScreenState extends State<LessonScreen> {
                           ),
                         ],
                       ),
-                      child: const Icon(
-                        Icons.local_fire_department_rounded,
-                        color: Colors.white,
-                        size: 68,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          ClipOval(
+                            child: Image.asset(
+                              'public/ubaca_app_logo.png',
+                              width: 88,
+                              height: 88,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                          const Positioned(
+                            bottom: 2,
+                            right: 2,
+                            child: Icon(
+                              Icons.local_fire_department_rounded,
+                              color: Colors.white,
+                              size: 32,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   );

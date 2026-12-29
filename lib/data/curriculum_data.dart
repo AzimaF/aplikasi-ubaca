@@ -1555,8 +1555,54 @@ class CurriculumData {
     ),
   ];
 
-  static List<UnitData> getUnits(bool isArabic) =>
-      isArabic ? arabicUnits : indonesianUnits;
+  static List<UnitData> getUnits(bool isArabic) {
+    // 4 Unit x 5 Level = tepat 20 Level sampai akhir (termasuk Mewarnai di ID & Surah Pendek di AR)
+    if (isArabic) {
+      return [
+        arabicUnits[0], // Iqra' 1 (Level 1-5)
+        arabicUnits[1], // Iqra' 2 (Level 6-10)
+        arabicUnits[2], // Iqra' 3 (Level 11-15)
+        _reindexUnit(arabicUnits[6], startId: 16), // Surah Pendek & Doa (Level 16-20)
+      ];
+    }
+    return [
+      indonesianUnits[0], // Jilid 1 (Level 1-5)
+      indonesianUnits[1], // Jilid 2 (Level 6-10)
+      _reindexUnit(indonesianUnits[6], startId: 11), // Ayo Mewarnai & Hewan (Level 11-15)
+      _reindexUnit(indonesianUnits[5], startId: 16), // Kalimat & Baca Cepat (Level 16-20)
+    ];
+  }
+
+  static UnitData _reindexUnit(UnitData unit, {required int startId}) {
+    return UnitData(
+      jilid: unit.jilid,
+      headerTitle: unit.headerTitle,
+      headerSubtitle: unit.headerSubtitle,
+      color: unit.color,
+      shadowColor: unit.shadowColor,
+      levels: List.generate(unit.levels.length, (i) {
+        final l = unit.levels[i];
+        return LevelData(
+          id: startId + i,
+          title: l.title,
+          subtitle: l.subtitle,
+          icon: l.icon,
+          symbol: l.symbol,
+          ttsText: l.ttsText,
+          voiceKeywords: l.voiceKeywords,
+          helperTip: l.helperTip,
+          quizPrompt: l.quizPrompt,
+          quizSymbol: l.quizSymbol,
+          quizOptions: l.quizOptions,
+          quizAnswer: l.quizAnswer,
+          wordPrompt: l.wordPrompt,
+          wordEmoji: l.wordEmoji,
+          wordTiles: l.wordTiles,
+          wordAnswer: l.wordAnswer,
+        );
+      }),
+    );
+  }
 
   static LevelData getLevelById(int levelId, bool isArabic) {
     final units = getUnits(isArabic);

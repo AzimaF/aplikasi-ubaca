@@ -67,10 +67,14 @@ class _MissionScreenState extends State<MissionScreen> {
                       ),
                     ],
                   ),
-                  child: const Icon(
-                    Icons.card_giftcard_rounded,
-                    color: Colors.white,
-                    size: 56,
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: ClipOval(
+                      child: Image.asset(
+                        'public/ubaca_app_logo.png',
+                        fit: BoxFit.cover,
+                      ),
+                    ),
                   ),
                 ),
               ),

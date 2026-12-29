@@ -19,7 +19,7 @@ class StreakWidgetProvider : HomeWidgetProvider() {
                 val stars = widgetData.getInt("total_stars", 0)
                 val status = widgetData.getString("streak_status", "Yuk belajar hari ini!")
 
-                setTextViewText(R.id.tv_streak_count, "$streak Hari")
+                setTextViewText(R.id.tv_streak_count, "🔥 $streak")
                 setTextViewText(R.id.tv_stars_count, "⭐ $stars Bintang")
                 setTextViewText(R.id.tv_streak_status, status)
             }
