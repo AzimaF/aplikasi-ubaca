@@ -43,6 +43,28 @@ class UbacaApp extends StatelessWidget {
         textTheme: GoogleFonts.nunitoTextTheme(Theme.of(context).textTheme),
         useMaterial3: true,
       ),
+      builder: (context, child) {
+        final mediaQuery = MediaQuery.of(context);
+        final clampedScaler = mediaQuery.textScaler.clamp(
+          minScaleFactor: 0.9,
+          maxScaleFactor: 1.15,
+        );
+        final isWide = mediaQuery.size.width > 640;
+
+        return MediaQuery(
+          data: mediaQuery.copyWith(textScaler: clampedScaler),
+          child: isWide
+              ? Container(
+                  color: const Color(0xFFEDEFF5),
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 560),
+                    child: child ?? const SizedBox.shrink(),
+                  ),
+                )
+              : (child ?? const SizedBox.shrink()),
+        );
+      },
       home: const _AuthGate(),
     );
   }
