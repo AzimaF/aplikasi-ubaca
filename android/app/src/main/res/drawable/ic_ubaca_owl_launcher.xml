@@ -1,4 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
-<inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:drawable="@drawable/ic_ubaca_owl"
-    android:inset="20%" />
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Subtle Lighter Orange Owl Eye-Mask Patches (Duolingo full-bleed face style) -->
+    <path
+        android:fillColor="#FFFFB74D"
+        android:pathData="M37,54 m-17,0 a17,19 0 1,0 34,0 a17,19 0 1,0 -34,0" />
+    <path
+        android:fillColor="#FFFFB74D"
+        android:pathData="M71,54 m-17,0 a17,19 0 1,0 34,0 a17,19 0 1,0 -34,0" />
+    <!-- Big Expressive White Owl Eyes -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M37,53 m-12,0 a12,14 0 1,0 24,0 a12,14 0 1,0 -24,0" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M71,53 m-12,0 a12,14 0 1,0 24,0 a12,14 0 1,0 -24,0" />
+    <!-- Pupils -->
+    <path
+        android:fillColor="#FF2D3142"
+        android:pathData="M39,53 m-6.2,0 a6.2,7.5 0 1,0 12.4,0 a6.2,7.5 0 1,0 -12.4,0" />
+    <path
+        android:fillColor="#FF2D3142"
+        android:pathData="M69,53 m-6.2,0 a6.2,7.5 0 1,0 12.4,0 a6.2,7.5 0 1,0 -12.4,0" />
+    <!-- Eye Sparkles -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M41.5,49.5 m-2.4,0 a2.4,2.4 0 1,0 4.8,0 a2.4,2.4 0 1,0 -4.8,0" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M71.5,49.5 m-2.4,0 a2.4,2.4 0 1,0 4.8,0 a2.4,2.4 0 1,0 -4.8,0" />
+    <!-- Cute Golden Beak -->
+    <path
+        android:fillColor="#FFFFD54F"
+        android:pathData="M47,61 Q54,57 61,61 L54,72 Z" />
+    <path
+        android:fillColor="#FFFFA000"
+        android:pathData="M49,64 L59,64 L54,72 Z" />
+</vector>
