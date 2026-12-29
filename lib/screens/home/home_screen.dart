@@ -13,6 +13,24 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _scrollToTop() {
+    if (_scrollController.hasClients) {
+      _scrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOut,
+      );
+    }
+  }
+
   void _showLanguagePicker() {
     showDialog(
       context: context,
@@ -60,6 +78,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onTap: () {
           appState.setLanguage(code);
           Navigator.pop(ctx);
+          _scrollToTop();
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('Bahasa belajar diubah ke $title $flag'),
@@ -262,6 +281,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 _buildTrackSelector(isWriting),
                 Expanded(
                   child: SingleChildScrollView(
+                    controller: _scrollController,
                     padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
                     child: Column(
                       children: units.map((unit) {
@@ -450,7 +470,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 label: 'Belajar Membaca',
                 icon: Icons.menu_book_rounded,
                 selected: !isWriting,
-                activeColor: const Color(0xFF9C4DFF),
+                activeColor: const Color(0xFFFF8C00),
                 onTap: () => appState.setWritingTrack(false),
               ),
             ),
@@ -510,15 +530,17 @@ class _HomeScreenState extends State<HomeScreen> {
     required UnitData unit,
     required bool isWriting,
   }) {
+    final bannerColor = !isWriting ? const Color(0xFFFF8C00) : unit.color;
+    final bannerShadow = !isWriting ? const Color(0xFFD86B00) : unit.shadowColor;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: unit.color,
+        color: bannerColor,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: unit.shadowColor,
+            color: bannerShadow,
             offset: const Offset(0, 5),
             blurRadius: 0,
           ),
@@ -619,8 +641,8 @@ class _HomeScreenState extends State<HomeScreen> {
       shadowColor = const Color(0xFFD39E00);
       icon = Icons.check_rounded;
     } else if (isCurrent) {
-      mainColor = isWriting ? const Color(0xFFFF8C00) : const Color(0xFF00C853);
-      shadowColor = isWriting ? const Color(0xFFD86B00) : const Color(0xFF009624);
+      mainColor = const Color(0xFFFF8C00);
+      shadowColor = const Color(0xFFD86B00);
       icon = level.icon;
     } else {
       mainColor = const Color(0xFFE0E0E0);

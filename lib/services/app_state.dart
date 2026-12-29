@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'auth_service.dart';
 import 'notification_service.dart';
 import 'widget_service.dart';
@@ -73,6 +74,7 @@ class AppState extends ChangeNotifier {
   bool get hasStudiedToday => lastStudyDate == _formatDate(DateTime.now());
 
   void _syncMobileWidgetAndReminders() {
+    _saveLocalProgress();
     WidgetService.updateStreakWidget(
       streak: currentStreak,
       stars: stars,
@@ -83,6 +85,46 @@ class AppState extends ChangeNotifier {
       notificationService.scheduleDailyReminders(
         alreadyStudiedToday: hasStudiedToday,
       );
+    }
+  }
+
+  Future<void> _saveLocalProgress() async {
+    if (uid.isEmpty) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt('progress_${uid}_stars', stars);
+      await prefs.setInt('progress_${uid}_letters', completedLetters);
+      await prefs.setInt('progress_${uid}_streak', currentStreak);
+      await prefs.setInt('progress_${uid}_level', currentLevel);
+      await prefs.setString('progress_${uid}_lastDate', lastStudyDate);
+    } catch (_) {
+      // ignore
+    }
+  }
+
+  Future<void> restoreLocalProgressIfHigher(String userUid) async {
+    if (userUid.isEmpty) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final localLetters = prefs.getInt('progress_${userUid}_letters') ?? 0;
+      final localStars = prefs.getInt('progress_${userUid}_stars') ?? 0;
+      final localStreak = prefs.getInt('progress_${userUid}_streak') ?? 0;
+      final localLevel = prefs.getInt('progress_${userUid}_level') ?? 1;
+      final localDate = prefs.getString('progress_${userUid}_lastDate') ?? '';
+
+      if (localLetters > completedLetters || localStars > stars) {
+        completedLetters = localLetters > completedLetters ? localLetters : completedLetters;
+        stars = localStars > stars ? localStars : stars;
+        currentStreak = localStreak > currentStreak ? localStreak : currentStreak;
+        currentLevel = localLevel > currentLevel ? localLevel : currentLevel;
+        if (lastStudyDate.isEmpty && localDate.isNotEmpty) {
+          lastStudyDate = localDate;
+        }
+        notifyListeners();
+        authService.syncProgress();
+      }
+    } catch (_) {
+      // ignore
     }
   }
 

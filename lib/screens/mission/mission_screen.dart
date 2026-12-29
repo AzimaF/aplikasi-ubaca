@@ -164,12 +164,12 @@ class _MissionScreenState extends State<MissionScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Header Ungu ala Duolingo Quests
+                  // Header Oranye Ubaca
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.fromLTRB(22, 24, 22, 26),
                     decoration: const BoxDecoration(
-                      color: Color(0xFF7B4DFF),
+                      color: Color(0xFFFF8C00),
                       borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
                     ),
                     child: Column(
@@ -242,7 +242,7 @@ class _MissionScreenState extends State<MissionScreen> {
                               _buildProgressBar(
                                 current: monthlyPoints,
                                 target: 35,
-                                color: const Color(0xFF9C4DFF),
+                                color: const Color(0xFFFF8C00),
                               ),
                             ],
                           ),

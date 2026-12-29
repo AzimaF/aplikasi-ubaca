@@ -385,13 +385,15 @@ class AuthService {
         currentLevel: (data?['currentLevel'] as num?)?.toInt() ?? 1,
         lastStudyDate: (data?['lastStudyDate'] as String?) ?? '',
       );
+      await appState.restoreLocalProgressIfHigher(user.uid);
     } catch (_) {
-      // Fallback ke data dasar FirebaseAuth jika Firestore sedang offline
+      // Fallback ke data dasar FirebaseAuth + progres lokal jika Firestore sedang offline
       appState.setAuthenticatedUser(
         uid: user.uid,
         email: user.email ?? '',
         name: user.displayName ?? 'Petualang Cilik',
       );
+      await appState.restoreLocalProgressIfHigher(user.uid);
     }
   }
 
