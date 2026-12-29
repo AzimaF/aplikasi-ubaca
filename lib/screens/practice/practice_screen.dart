@@ -60,6 +60,8 @@ class _PracticeScreenState extends State<PracticeScreen> {
       listenable: appState,
       builder: (context, _) {
         final isArabic = appState.selectedLanguage == 'ar';
+        final totalCards = isArabic ? _cardsAr.length : _cardsId.length;
+        final unlockedCount = (appState.completedLetters + 1).clamp(1, totalCards);
         return Scaffold(
           backgroundColor: const Color(0xFFF8F9FE),
           body: SafeArea(
@@ -83,9 +85,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
                             ),
                           ),
                           Text(
-                            isArabic
-                                ? 'Latihan bebas Bahasa Arab (Hijaiyah)'
-                                : 'Latihan bebas Bahasa Indonesia (Alfabet)',
+                            'Terbuka $unlockedCount / $totalCards materi sesuai Level di Home',
                             style: const TextStyle(fontSize: 12, color: Colors.grey),
                           ),
                         ],
@@ -123,10 +123,10 @@ class _PracticeScreenState extends State<PracticeScreen> {
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.all(20),
                     child: _selectedMode == 0
-                        ? _buildFlashcardView(isArabic)
+                        ? _buildFlashcardView(isArabic, unlockedCount)
                         : _selectedMode == 1
-                            ? _buildFreeCanvasView(isArabic)
-                            : _buildQuickQuizView(isArabic),
+                            ? _buildFreeCanvasView(isArabic, unlockedCount)
+                            : _buildQuickQuizView(isArabic, unlockedCount),
                   ),
                 ),
               ],
@@ -173,9 +173,11 @@ class _PracticeScreenState extends State<PracticeScreen> {
     );
   }
 
-  Widget _buildFlashcardView(bool isArabic) {
-    final cards = isArabic ? _cardsAr : _cardsId;
-    final card = cards[_cardIndex % cards.length];
+  Widget _buildFlashcardView(bool isArabic, int unlockedCount) {
+    final allCards = isArabic ? _cardsAr : _cardsId;
+    final cards = allCards.take(unlockedCount).toList();
+    final safeIndex = _cardIndex % cards.length;
+    final card = cards[safeIndex];
 
     return Column(
       children: [
@@ -249,7 +251,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
               ),
             ),
             Text(
-              '${(_cardIndex % cards.length) + 1} / ${cards.length}',
+              '${safeIndex + 1} / ${cards.length} (Terbuka)',
               style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.grey),
             ),
             ElevatedButton.icon(
@@ -273,9 +275,10 @@ class _PracticeScreenState extends State<PracticeScreen> {
     );
   }
 
-  Widget _buildFreeCanvasView(bool isArabic) {
+  Widget _buildFreeCanvasView(bool isArabic, int unlockedCount) {
     final guides = isArabic ? ['ا', 'ب', 'ت', 'ث', 'ج', 'ح'] : ['A', 'B', 'C', 'D', 'E', 'F'];
-    final currentGuide = guides[_guideIndex % guides.length];
+    final safeGuide = (_guideIndex % unlockedCount).clamp(0, unlockedCount - 1);
+    final currentGuide = guides[safeGuide];
     const colors = [
       Color(0xFFFF8C00),
       Color(0xFF1E88E5),
@@ -292,22 +295,46 @@ class _PracticeScreenState extends State<PracticeScreen> {
             itemCount: guides.length,
             separatorBuilder: (_, __) => const SizedBox(width: 8),
             itemBuilder: (_, i) {
-              final active = i == (_guideIndex % guides.length);
+              final isLocked = i >= unlockedCount;
+              final active = i == safeGuide;
               return ChoiceChip(
-                label: Text(
-                  guides[i],
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                    color: active ? Colors.white : const Color(0xFF2D3142),
-                  ),
+                label: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (isLocked) ...[
+                      const Icon(Icons.lock_rounded, size: 14, color: Colors.grey),
+                      const SizedBox(width: 4),
+                    ],
+                    Text(
+                      guides[i],
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                        color: isLocked
+                            ? Colors.grey
+                            : (active ? Colors.white : const Color(0xFF2D3142)),
+                      ),
+                    ),
+                  ],
                 ),
                 selected: active,
                 selectedColor: const Color(0xFFFF8C00),
-                onSelected: (_) => setState(() {
-                  _guideIndex = i;
-                  _points.clear();
-                }),
+                onSelected: (_) {
+                  if (isLocked) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Selesaikan level sebelumnya di Home untuk membuka huruf ini! 🔒'),
+                        backgroundColor: Colors.orange,
+                        duration: Duration(seconds: 2),
+                      ),
+                    );
+                    return;
+                  }
+                  setState(() {
+                    _guideIndex = i;
+                    _points.clear();
+                  });
+                },
               );
             },
           ),
@@ -379,8 +406,9 @@ class _PracticeScreenState extends State<PracticeScreen> {
     );
   }
 
-  Widget _buildQuickQuizView(bool isArabic) {
-    final questions = isArabic ? _quizAr : _quizId;
+  Widget _buildQuickQuizView(bool isArabic, int unlockedCount) {
+    final allQuestions = isArabic ? _quizAr : _quizId;
+    final questions = allQuestions.take(unlockedCount.clamp(1, allQuestions.length)).toList();
     final item = questions[_quizIndex % questions.length];
     final opts = item['opts'] as List<String>;
     final ans = item['ans'] as String;

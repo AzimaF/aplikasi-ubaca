@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_tts/flutter_tts.dart';
+import 'package:speech_to_text/speech_to_text.dart';
 import '../../services/app_state.dart';
 
 enum SubExerciseType { intro, multipleChoice, buildWord, tracing }
@@ -11,6 +13,8 @@ class SubExercise {
   final List<String> options;
   final String correctAnswer;
   final List<String> wordTiles;
+  final String ttsText;
+  final List<String> expectedVoiceKeywords;
 
   const SubExercise({
     required this.type,
@@ -20,6 +24,8 @@ class SubExercise {
     this.options = const [],
     this.correctAnswer = '',
     this.wordTiles = const [],
+    this.ttsText = '',
+    this.expectedVoiceKeywords = const [],
   });
 }
 
@@ -53,10 +59,111 @@ class _LessonScreenState extends State<LessonScreen> {
   bool _checked = false;
   bool _isCorrect = false;
 
+  // Voice TTS & STT states
+  final FlutterTts _tts = FlutterTts();
+  final SpeechToText _stt = SpeechToText();
+  bool _isSpeaking = false;
+  bool _isListening = false;
+  bool _voiceMatched = false;
+  String _recognizedText = '';
+  String? _voiceFeedback;
+
   @override
   void initState() {
     super.initState();
     _exercises = _generateExercises();
+    _initTts();
+  }
+
+  Future<void> _initTts() async {
+    await _tts.setLanguage(widget.isArabic ? 'ar-SA' : 'id-ID');
+    await _tts.setSpeechRate(0.45);
+    await _tts.setPitch(1.0);
+    _tts.setCompletionHandler(() {
+      if (mounted) setState(() => _isSpeaking = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _tts.stop();
+    _stt.stop();
+    super.dispose();
+  }
+
+  Future<void> _speak(String text) async {
+    if (text.isEmpty) return;
+    setState(() => _isSpeaking = true);
+    await _tts.stop();
+    await _tts.setLanguage(widget.isArabic ? 'ar-SA' : 'id-ID');
+    await _tts.speak(text);
+  }
+
+  Future<void> _toggleListen(SubExercise ex) async {
+    if (_isListening) {
+      await _stt.stop();
+      if (mounted) setState(() => _isListening = false);
+      return;
+    }
+
+    final available = await _stt.initialize(
+      onStatus: (status) {
+        if ((status == 'done' || status == 'notListening') && mounted) {
+          setState(() => _isListening = false);
+        }
+      },
+      onError: (err) {
+        if (mounted) {
+          setState(() {
+            _isListening = false;
+            _voiceFeedback = 'Mikrofon tidak menangkap suara. Coba ucapkan lebih jelas.';
+          });
+        }
+      },
+    );
+
+    if (!available) {
+      if (mounted) {
+        setState(() {
+          _voiceFeedback = 'Mikrofon tidak tersedia atau izin ditolak. Izinkan akses mikrofon di browser/HP.';
+        });
+      }
+      return;
+    }
+
+    setState(() {
+      _isListening = true;
+      _recognizedText = '';
+      _voiceFeedback = 'Mendengarkan... silakan ucapkan sekarang 🎤';
+    });
+
+    await _stt.listen(
+      listenOptions: SpeechListenOptions(
+        listenMode: ListenMode.confirmation,
+      ),
+      onResult: (result) {
+        final spoken = result.recognizedWords.trim().toLowerCase();
+        if (!mounted) return;
+        final matched = ex.expectedVoiceKeywords.any(
+          (kw) => spoken.contains(kw.toLowerCase()),
+        );
+        setState(() {
+          _recognizedText = result.recognizedWords;
+          if (matched) {
+            _voiceMatched = true;
+            _isListening = false;
+            _voiceFeedback = 'Benar! Pelafalanmu tepat! 🎉';
+            _stt.stop();
+          } else if (result.finalResult) {
+            _voiceMatched = false;
+            _isListening = false;
+            _voiceFeedback = spoken.isEmpty
+                ? 'Suara belum terdengar. Coba klik mikrofon dan ucapkan lagi!'
+                : 'Belum sesuai (terdengar: "${result.recognizedWords}"). Coba ucapkan "${ex.ttsText}" lagi!';
+          }
+        });
+      },
+    );
   }
 
   List<SubExercise> _generateExercises() {
@@ -103,9 +210,11 @@ class _LessonScreenState extends State<LessonScreen> {
       return const [
         SubExercise(
           type: SubExerciseType.intro,
-          prompt: 'Kenali huruf vokal & bunyinya',
+          prompt: 'Dengarkan lalu ucapkan huruf vokal ini',
           mainSymbol: 'A  I  U',
           helperText: 'Ucapkan dengan jelas: "A" seperti Apel, "I" seperti Ikan, "U" seperti Ular.',
+          ttsText: 'A I U',
+          expectedVoiceKeywords: ['a', 'i', 'u', 'aiu', 'apel'],
         ),
         SubExercise(
           type: SubExerciseType.multipleChoice,
@@ -126,9 +235,11 @@ class _LessonScreenState extends State<LessonScreen> {
       return const [
         SubExercise(
           type: SubExerciseType.intro,
-          prompt: 'Kenali huruf konsonan dasar',
+          prompt: 'Dengarkan lalu ucapkan huruf konsonan ini',
           mainSymbol: 'B  C  D',
           helperText: 'Rapatkan bibir untuk "B", ucapkan "C" seperti Ceri, dan "D" seperti Dadu.',
+          ttsText: 'B C D',
+          expectedVoiceKeywords: ['b', 'c', 'd', 'be', 'ce', 'de', 'bcd'],
         ),
         SubExercise(
           type: SubExerciseType.multipleChoice,
@@ -149,9 +260,11 @@ class _LessonScreenState extends State<LessonScreen> {
       return const [
         SubExercise(
           type: SubExerciseType.intro,
-          prompt: 'Gabungkan suku kata menjadi kata utuh',
+          prompt: 'Dengarkan lalu ucapkan kata ini',
           mainSymbol: 'BA - JU',
           helperText: 'Baca perlahan: BA... JU... menjadi BAJU!',
+          ttsText: 'Baju',
+          expectedVoiceKeywords: ['baju', 'ba ju', 'ba'],
         ),
         SubExercise(
           type: SubExerciseType.multipleChoice,
@@ -208,9 +321,11 @@ class _LessonScreenState extends State<LessonScreen> {
       return const [
         SubExercise(
           type: SubExerciseType.intro,
-          prompt: 'Kenali huruf Hijaiyah & makhrajnya',
+          prompt: 'Dengarkan lalu ucapkan huruf Hijaiyah ini',
           mainSymbol: 'ب',
           helperText: 'Ini huruf "BA" (1 titik di bawah). Rapatkan kedua bibir lembut lalu ucapkan "BA!".',
+          ttsText: 'بَ',
+          expectedVoiceKeywords: ['ba', 'bah', 'ب', 'با', 'باء'],
         ),
         SubExercise(
           type: SubExerciseType.multipleChoice,
@@ -231,9 +346,11 @@ class _LessonScreenState extends State<LessonScreen> {
       return const [
         SubExercise(
           type: SubExerciseType.intro,
-          prompt: 'Kenali huruf Hijaiyah Ta',
+          prompt: 'Dengarkan lalu ucapkan huruf Hijaiyah Ta',
           mainSymbol: 'ت',
           helperText: 'Ini huruf "TA" (2 titik di atas). Ujung lidah menyentuh pangkal gigi atas.',
+          ttsText: 'تَ',
+          expectedVoiceKeywords: ['ta', 'tah', 'ت', 'تا', 'تاء'],
         ),
         SubExercise(
           type: SubExerciseType.multipleChoice,
@@ -254,9 +371,11 @@ class _LessonScreenState extends State<LessonScreen> {
       return const [
         SubExercise(
           type: SubExerciseType.intro,
-          prompt: 'Kenali huruf Hijaiyah Tsa',
+          prompt: 'Dengarkan lalu ucapkan huruf Hijaiyah Tsa',
           mainSymbol: 'ث',
           helperText: 'Ini huruf "TSA" (3 titik di atas). Ujung lidah sedikit keluar di antara gigi.',
+          ttsText: 'ثَ',
+          expectedVoiceKeywords: ['tsa', 'sa', 'ث', 'ثا', 'ثاء'],
         ),
         SubExercise(
           type: SubExerciseType.multipleChoice,
@@ -280,6 +399,10 @@ class _LessonScreenState extends State<LessonScreen> {
     final ex = _exercises[_currentIndex];
     switch (ex.type) {
       case SubExerciseType.intro:
+        // Pada mode Membaca, wajib ucapkan suara dengan benar dulu baru bisa lanjut!
+        if (!widget.isWriting && ex.expectedVoiceKeywords.isNotEmpty) {
+          return _voiceMatched;
+        }
         return true;
       case SubExerciseType.multipleChoice:
         return _selectedOption != null;
@@ -318,6 +441,9 @@ class _LessonScreenState extends State<LessonScreen> {
         _strokePoints.clear();
         _checked = false;
         _isCorrect = false;
+        _voiceMatched = false;
+        _recognizedText = '';
+        _voiceFeedback = null;
       });
     } else {
       // Selesai semua sub-latihan -> catat progres asli ke AppState & Firestore!
@@ -621,8 +747,9 @@ class _LessonScreenState extends State<LessonScreen> {
   Widget _buildExerciseBody(SubExercise ex) {
     switch (ex.type) {
       case SubExerciseType.intro:
+        final requiresVoice = !widget.isWriting && ex.expectedVoiceKeywords.isNotEmpty;
         return Container(
-          padding: const EdgeInsets.symmetric(vertical: 34, horizontal: 20),
+          padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(24),
@@ -645,12 +772,96 @@ class _LessonScreenState extends State<LessonScreen> {
                   color: Color(0xFFFF8C00),
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 14),
               Text(
                 ex.helperText,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 15, color: Colors.black87, height: 1.5),
+                style: const TextStyle(fontSize: 14, color: Colors.black87, height: 1.5),
               ),
+              if (requiresVoice) ...[
+                const SizedBox(height: 22),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    ElevatedButton.icon(
+                      onPressed: () => _speak(ex.ttsText),
+                      icon: Icon(
+                        _isSpeaking ? Icons.graphic_eq : Icons.volume_up_rounded,
+                        color: Colors.white,
+                      ),
+                      label: Text(
+                        _isSpeaking ? 'Memutar...' : 'Dengarkan',
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF1E88E5),
+                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    ElevatedButton.icon(
+                      onPressed: () => _toggleListen(ex),
+                      icon: Icon(
+                        _isListening ? Icons.stop_circle : Icons.mic_rounded,
+                        color: Colors.white,
+                      ),
+                      label: Text(
+                        _isListening ? 'Berhenti' : 'Ucapkan 🎤',
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: _voiceMatched
+                            ? const Color(0xFF00C853)
+                            : (_isListening ? Colors.red : const Color(0xFFFF8C00)),
+                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      ),
+                    ),
+                  ],
+                ),
+                if (_recognizedText.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    'Terdengar: "$_recognizedText"',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF2D3142),
+                    ),
+                  ),
+                ],
+                if (_voiceFeedback != null) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: _voiceMatched
+                          ? const Color(0xFFE8F5E9)
+                          : (_isListening ? const Color(0xFFFFF3E0) : const Color(0xFFFFEBEE)),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      _voiceFeedback!,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: _voiceMatched
+                            ? const Color(0xFF1B5E20)
+                            : (_isListening ? const Color(0xFFE65100) : Colors.red.shade800),
+                      ),
+                    ),
+                  ),
+                ] else ...[
+                  const SizedBox(height: 10),
+                  const Text(
+                    'Wajib ucapkan huruf dengan benar lewat mikrofon untuk lanjut.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 11, color: Colors.grey),
+                  ),
+                ],
+              ],
             ],
           ),
         );
