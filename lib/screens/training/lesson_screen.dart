@@ -114,10 +114,21 @@ class _LessonScreenState extends State<LessonScreen> {
   Future<void> _speak(String text) async {
     if (text.isEmpty) return;
     setState(() => _isSpeaking = true);
-    await _tts.stop();
-    await _tts.setLanguage(widget.isArabic ? 'ar-SA' : 'id-ID');
-    await _tts.setSpeechRate(kIsWeb ? 0.72 : 0.42);
-    await _tts.speak(text);
+    try {
+      await _tts.stop();
+      await _tts.setLanguage(widget.isArabic ? 'ar-SA' : 'id-ID');
+      await _tts.setSpeechRate(kIsWeb ? 0.72 : 0.42);
+      await _tts.setVolume(1.0);
+      await _tts.speak(text);
+    } catch (_) {
+      if (mounted) setState(() => _isSpeaking = false);
+    }
+    // Safety reset agar tombol tidak pernah nyangkut di "Memutar..." pada Web Chrome
+    Future.delayed(const Duration(seconds: 3), () {
+      if (mounted && _isSpeaking) {
+        setState(() => _isSpeaking = false);
+      }
+    });
   }
 
   bool _isVoiceExactMatch(String spokenRaw, List<String> expectedList) {
