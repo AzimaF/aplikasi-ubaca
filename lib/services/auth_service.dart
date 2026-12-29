@@ -408,6 +408,7 @@ class AuthService {
         'selectedMascot': appState.selectedMascot,
         'userAvatar': appState.userAvatar,
         'photoBase64': appState.photoBase64,
+        'selectedLanguage': appState.selectedLanguage,
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
     } catch (_) {

@@ -305,7 +305,9 @@ class _TrainingScreenState extends State<TrainingScreen> {
               const Icon(Icons.school, color: Color(0xFF1565C0), size: 16),
               const SizedBox(width: 6),
               Text(
-                'Level ${appState.currentLevel}: Iqro & Fonik',
+                appState.selectedLanguage == 'ar'
+                    ? 'Level ${appState.currentLevel}: Bahasa Arab (Iqro)'
+                    : 'Level ${appState.currentLevel}: Bahasa Indonesia',
                 style: const TextStyle(color: Color(0xFF1565C0), fontWeight: FontWeight.bold, fontSize: 12),
               ),
             ],

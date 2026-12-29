@@ -26,6 +26,7 @@ class AppState extends ChangeNotifier {
   int currentLevel = 1;
   String lastStudyDate = ''; // YYYY-MM-DD
   bool isWritingTrack = false;
+  String selectedLanguage = 'id'; // 'id' = Bahasa Indonesia, 'ar' = Bahasa Arab
 
   // Sound and settings
   bool musicEnabled = true;
@@ -148,6 +149,13 @@ class AppState extends ChangeNotifier {
   void setWritingTrack(bool writing) {
     isWritingTrack = writing;
     notifyListeners();
+  }
+
+  void setLanguage(String langCode) {
+    if (selectedLanguage == langCode) return;
+    selectedLanguage = langCode;
+    notifyListeners();
+    authService.syncProgress();
   }
 
   void toggleMusic(bool enabled) {
