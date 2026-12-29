@@ -243,16 +243,16 @@ class _PracticeScreenState extends State<PracticeScreen> {
                   _showWordSide = false;
                 });
               },
-              icon: const Icon(Icons.arrow_back_rounded),
-              label: const Text('Sebelumnya'),
+              icon: const Icon(Icons.arrow_back_rounded, size: 18),
+              label: const Text('Sebelum', style: TextStyle(fontSize: 13)),
               style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
             ),
             Text(
-              '${safeIndex + 1} / ${cards.length} (Terbuka)',
-              style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.grey),
+              '${safeIndex + 1} / ${cards.length}',
+              style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.grey, fontSize: 13),
             ),
             ElevatedButton.icon(
               onPressed: () {
@@ -261,11 +261,11 @@ class _PracticeScreenState extends State<PracticeScreen> {
                   _showWordSide = false;
                 });
               },
-              icon: const Text('Berikutnya', style: TextStyle(color: Colors.white)),
-              label: const Icon(Icons.arrow_forward_rounded, color: Colors.white),
+              icon: const Text('Berikut', style: TextStyle(color: Colors.white, fontSize: 13)),
+              label: const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 18),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF1E88E5),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
             ),

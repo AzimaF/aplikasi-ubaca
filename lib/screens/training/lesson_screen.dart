@@ -68,6 +68,7 @@ class _LessonScreenState extends State<LessonScreen> {
   late final int _initialExerciseCount;
   int _currentIndex = 0;
   int _correctCount = 0;
+  int _solvedCount = 0;
 
   // Interactive states
   String? _selectedOption;
@@ -492,6 +493,7 @@ class _LessonScreenState extends State<LessonScreen> {
       _checked = true;
       _isCorrect = correct;
       if (correct) {
+        _solvedCount++;
         if (!ex.isRemedial) _correctCount++;
       } else {
         // Masukkan ke antrean remedial di slide terakhir agar wajib diulang sampai benar!
@@ -741,7 +743,7 @@ class _LessonScreenState extends State<LessonScreen> {
   @override
   Widget build(BuildContext context) {
     final ex = _exercises[_currentIndex];
-    final progress = (_currentIndex + (_checked ? 1 : 0)) / _exercises.length;
+    final progress = (_solvedCount / _initialExerciseCount).clamp(0.0, 1.0);
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FE),
@@ -771,7 +773,7 @@ class _LessonScreenState extends State<LessonScreen> {
                   ),
                   const SizedBox(width: 12),
                   Text(
-                    '${_currentIndex + 1}/${_exercises.length}',
+                    '$_solvedCount/$_initialExerciseCount',
                     style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.grey),
                   ),
                 ],
