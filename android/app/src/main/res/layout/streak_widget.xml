@@ -48,10 +48,11 @@
     </LinearLayout>
 
     <ImageView
+        android:id="@+id/iv_widget_mascot"
         android:layout_width="58dp"
         android:layout_height="58dp"
         android:layout_marginStart="4dp"
         android:contentDescription="Maskot Burung Hantu Ubaca"
         android:scaleType="fitCenter"
-        android:src="@drawable/ic_ubaca_owl" />
+        android:src="@drawable/ic_ubaca_owl_crying" />
 </LinearLayout>

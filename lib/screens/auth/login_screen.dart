@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../services/auth_service.dart';
+import '../../widgets/ubaca_owl_mascot.dart';
 import '../main_navigation.dart';
 import 'register_screen.dart';
 
@@ -405,7 +406,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ],
           ),
           child: const Center(
-            child: Icon(Icons.face, size: 70, color: Color(0xFF8D6E63)),
+            child: UbacaOwlMascot(size: 76, mood: OwlMood.happy),
           ),
         ),
         Positioned(

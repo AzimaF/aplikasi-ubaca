@@ -14,9 +14,10 @@ class WidgetService {
     try {
       await HomeWidget.saveWidgetData<int>('streak_days', streak);
       await HomeWidget.saveWidgetData<int>('total_stars', stars);
+      await HomeWidget.saveWidgetData<bool>('studied_today', studiedToday);
       await HomeWidget.saveWidgetData<String>(
         'streak_status',
-        studiedToday ? 'Sudah belajar hari ini!' : 'Yuk belajar hari ini!',
+        studiedToday ? 'Hebat! Lanjut besok!' : 'Yuk mulai belajar!',
       );
       await HomeWidget.updateWidget(androidName: _androidWidgetName);
     } catch (_) {

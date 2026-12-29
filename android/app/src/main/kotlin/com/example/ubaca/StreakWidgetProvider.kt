@@ -17,11 +17,23 @@ class StreakWidgetProvider : HomeWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.streak_widget).apply {
                 val streak = widgetData.getInt("streak_days", 0)
                 val stars = widgetData.getInt("total_stars", 0)
-                val status = widgetData.getString("streak_status", "Yuk belajar hari ini!")
+                val studiedToday = widgetData.getBoolean("studied_today", false)
+
+                val status = when {
+                    studiedToday && streak > 0 -> "Hebat! Lanjut besok!"
+                    streak > 0 -> "Jangan sampai padam!"
+                    else -> "Yuk mulai belajar!"
+                }
+
+                val mascotDrawable = when {
+                    studiedToday && streak > 0 -> R.drawable.ic_ubaca_owl_excited
+                    else -> R.drawable.ic_ubaca_owl_crying
+                }
 
                 setTextViewText(R.id.tv_streak_count, "🔥 $streak")
                 setTextViewText(R.id.tv_stars_count, "⭐ $stars Bintang")
                 setTextViewText(R.id.tv_streak_status, status)
+                setImageViewResource(R.id.iv_widget_mascot, mascotDrawable)
             }
             appWidgetManager.updateAppWidget(widgetId, views)
         }

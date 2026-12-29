@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <!-- Droopy Ear Tufts -->
+    <path android:fillColor="#FFE65100" android:pathData="M14,24 L9,14 L23,18 Z" />
+    <path android:fillColor="#FFE65100" android:pathData="M50,24 L55,14 L41,18 Z" />
+    <!-- Droopy Wings -->
+    <path android:fillColor="#FFE65100" android:pathData="M11,36 C6,42 8,52 15,53 C14,47 14,41 11,36 Z" />
+    <path android:fillColor="#FFE65100" android:pathData="M53,36 C58,42 56,52 49,53 C50,47 50,41 53,36 Z" />
+    <!-- Body -->
+    <path android:fillColor="#FFFF8C00" android:pathData="M32,14 C18,14 11,25 11,38 C11,51 20,58 32,58 C44,58 53,51 53,38 C53,25 46,14 32,14 Z" />
+    <!-- Belly -->
+    <path android:fillColor="#FFFFE0B2" android:pathData="M32,36 C23,36 18,43 18,49 C18,55 24,57 32,57 C40,57 46,55 46,49 C46,43 41,36 32,36 Z" />
+    <!-- Eye Whites -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M23,28 m-7.5,0 a7.5,7.5 0 1,0 15,0 a7.5,7.5 0 1,0 -15,0" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M41,28 m-7.5,0 a7.5,7.5 0 1,0 15,0 a7.5,7.5 0 1,0 -15,0" />
+    <!-- Sad Pupils -->
+    <path android:fillColor="#FF2D3142" android:pathData="M23,29 m-3.8,0 a3.8,3.8 0 1,0 7.6,0 a3.8,3.8 0 1,0 -7.6,0" />
+    <path android:fillColor="#FF2D3142" android:pathData="M41,29 m-3.8,0 a3.8,3.8 0 1,0 7.6,0 a3.8,3.8 0 1,0 -7.6,0" />
+    <!-- Sad Eyebrows -->
+    <path android:strokeColor="#FFE65100" android:strokeWidth="2.5" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M16,22 L27,19" />
+    <path android:strokeColor="#FFE65100" android:strokeWidth="2.5" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M48,22 L37,19" />
+    <!-- Blue Teardrops -->
+    <path android:fillColor="#FF4FC3F7" android:pathData="M18,34 C16,38 16,42 18,42 C20,42 20,38 18,34 Z" />
+    <path android:fillColor="#FF4FC3F7" android:pathData="M46,34 C44,38 44,42 46,42 C48,42 48,38 46,34 Z" />
+    <!-- Small Sad Beak -->
+    <path android:fillColor="#FFFFD54F" android:pathData="M29,34 L35,34 L32,39 Z" />
+</vector>
