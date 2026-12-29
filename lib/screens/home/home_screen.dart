@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../../services/app_state.dart';
 import '../main_navigation.dart';
-import '../training/training_screen.dart';
+import '../training/lesson_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -152,9 +152,129 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const TrainingScreen()),
+    final isArabic = appState.selectedLanguage == 'ar';
+    final isWriting = appState.isWritingTrack;
+    final accentColor = isWriting ? const Color(0xFFFF8C00) : const Color(0xFF00C853);
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        margin: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(22),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(26),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.12),
+              blurRadius: 20,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: accentColor.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(level['icon'] as IconData, color: accentColor, size: 26),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        level['title'] as String,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 18,
+                          color: Color(0xFF2D3142),
+                        ),
+                      ),
+                      Text(
+                        '${level['subtitle']} • 3 Sub-Latihan',
+                        style: const TextStyle(fontSize: 12, color: Colors.grey),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            _buildSubPreviewRow('1', 'Kenali Huruf & Bunyi', accentColor),
+            const SizedBox(height: 8),
+            _buildSubPreviewRow(
+              '2',
+              isWriting ? 'Latihan Menulis di Papan' : 'Kuis Tebak Huruf & Kata',
+              accentColor,
+            ),
+            const SizedBox(height: 8),
+            _buildSubPreviewRow(
+              '3',
+              isWriting ? 'Evaluasi Bentuk Huruf' : 'Susun Suku Kata Interaktif',
+              accentColor,
+            ),
+            const SizedBox(height: 20),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => LessonScreen(
+                      levelId: level['id'] as int,
+                      levelTitle: level['title'] as String,
+                      isArabic: isArabic,
+                      isWriting: isWriting,
+                    ),
+                  ),
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: accentColor,
+                padding: const EdgeInsets.symmetric(vertical: 15),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                elevation: 0,
+              ),
+              child: const Text(
+                'MULAI PELAJARAN  +10 ⭐',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15,
+                  letterSpacing: 0.5,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSubPreviewRow(String number, String label, Color color) {
+    return Row(
+      children: [
+        CircleAvatar(
+          radius: 12,
+          backgroundColor: color.withValues(alpha: 0.15),
+          child: Text(
+            number,
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: color),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Text(label, style: const TextStyle(fontSize: 13, color: Color(0xFF2D3142))),
+      ],
     );
   }
 
@@ -595,39 +715,51 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         InkWell(
-          borderRadius: BorderRadius.circular(46),
+          borderRadius: BorderRadius.circular(50),
           mouseCursor: SystemMouseCursors.click,
           onTap: () => _openTraining(level, isLocked),
-          child: Container(
-            padding: isCurrent ? const EdgeInsets.all(7) : EdgeInsets.zero,
-            decoration: isCurrent
-                ? BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: mainColor.withValues(alpha: 0.35),
-                      width: 4,
+          child: SizedBox(
+            width: 96,
+            height: 96,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                if (isCurrent)
+                  Container(
+                    width: 96,
+                    height: 96,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: mainColor.withValues(alpha: 0.35),
+                        width: 4.5,
+                      ),
                     ),
-                  )
-                : null,
-            child: Container(
-              width: 74,
-              height: 74,
-              decoration: BoxDecoration(
-                color: mainColor,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: shadowColor,
-                    offset: const Offset(0, 6),
-                    blurRadius: 0,
                   ),
-                ],
-              ),
-              child: Icon(
-                icon,
-                color: isLocked ? Colors.grey.shade600 : Colors.white,
-                size: 34,
-              ),
+                Transform.translate(
+                  offset: const Offset(0, -3),
+                  child: Container(
+                    width: 72,
+                    height: 72,
+                    decoration: BoxDecoration(
+                      color: mainColor,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: shadowColor,
+                          offset: const Offset(0, 6),
+                          blurRadius: 0,
+                        ),
+                      ],
+                    ),
+                    child: Icon(
+                      icon,
+                      color: isLocked ? Colors.grey.shade600 : Colors.white,
+                      size: 34,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
