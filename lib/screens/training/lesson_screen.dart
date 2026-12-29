@@ -5,7 +5,7 @@ import 'package:speech_to_text/speech_to_text.dart';
 import '../../data/curriculum_data.dart';
 import '../../services/app_state.dart';
 
-enum SubExerciseType { intro, multipleChoice, buildWord, tracing }
+enum SubExerciseType { intro, multipleChoice, buildWord, tracing, coloring }
 
 class SubExercise {
   final SubExerciseType type;
@@ -75,6 +75,7 @@ class _LessonScreenState extends State<LessonScreen> {
   String? _selectedOption;
   final List<String> _builtTiles = [];
   final List<Offset?> _strokePoints = [];
+  Color _coloringBrush = const Color(0xFFFF5252);
   bool _checked = false;
   bool _isCorrect = false;
 
@@ -243,6 +244,7 @@ class _LessonScreenState extends State<LessonScreen> {
       case SubExerciseType.buildWord:
         return _builtTiles.isNotEmpty;
       case SubExerciseType.tracing:
+      case SubExerciseType.coloring:
         return _strokePoints.length > 8;
     }
   }
@@ -299,16 +301,23 @@ class _LessonScreenState extends State<LessonScreen> {
 
   void _showCompletionDialog({required bool streakUpdated}) {
     final accuracy = ((_correctCount / _initialExerciseCount) * 100).round().clamp(0, 100);
+    _speakCelebration('Hore! Hebat sekali! Pelajaran selesai dan kamu mendapat sepuluh bintang!');
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: const Column(
+        title: Column(
           children: [
-            Icon(Icons.emoji_events_rounded, color: Color(0xFFFFB300), size: 58),
-            SizedBox(height: 8),
-            Text(
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0.3, end: 1.0),
+              duration: const Duration(milliseconds: 650),
+              curve: Curves.elasticOut,
+              builder: (_, scale, child) => Transform.scale(scale: scale, child: child),
+              child: const Icon(Icons.emoji_events_rounded, color: Color(0xFFFFB300), size: 64),
+            ),
+            const SizedBox(height: 8),
+            const Text(
               'Pelajaran Selesai! 🎉',
               textAlign: TextAlign.center,
               style: TextStyle(fontWeight: FontWeight.bold),
@@ -361,8 +370,26 @@ class _LessonScreenState extends State<LessonScreen> {
     );
   }
 
+  Future<void> _speakCelebration(String message) async {
+    try {
+      await _tts.stop();
+      await _tts.setLanguage('id-ID');
+      await _tts.setSpeechRate(kIsWeb ? 0.85 : 0.48);
+      await _tts.setPitch(1.1);
+      await _tts.setVolume(1.0);
+      await _tts.speak(message);
+    } catch (_) {
+      // ignore
+    }
+  }
+
   void _showStreakCelebration() {
     final streak = appState.currentStreak;
+    _speakCelebration(
+      streak == 1
+          ? 'Luar biasa! Api belajarmu resmi menyala hari ini!'
+          : 'Keren sekali! Rentetan belajarmu sekarang $streak hari!',
+    );
     final now = DateTime.now();
     final todayDate = DateTime(now.year, now.month, now.day);
     // Mulai tampilan 7 hari dari hari awal rentetan (maks 6 hari sebelum hari ini)
@@ -863,6 +890,85 @@ class _LessonScreenState extends State<LessonScreen> {
           ],
         );
 
+      case SubExerciseType.coloring:
+        const crayonColors = [
+          Color(0xFFFF5252),
+          Color(0xFFFF8C00),
+          Color(0xFFFFD600),
+          Color(0xFF00C853),
+          Color(0xFF2979FF),
+          Color(0xFF9C4DFF),
+        ];
+        return Column(
+          children: [
+            Container(
+              height: 270,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: const Color(0xFF81C784), width: 2.5),
+              ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Text(
+                    ex.mainSymbol,
+                    style: TextStyle(
+                      fontSize: 135,
+                      color: Colors.grey.withValues(alpha: 0.25),
+                    ),
+                  ),
+                  GestureDetector(
+                    onPanUpdate: _checked
+                        ? null
+                        : (details) => setState(() => _strokePoints.add(details.localPosition)),
+                    onPanEnd: _checked
+                        ? null
+                        : (_) => setState(() => _strokePoints.add(null)),
+                    child: CustomPaint(
+                      painter: _TracingPainter(_strokePoints, color: _coloringBrush, strokeWidth: 16.0),
+                      size: Size.infinite,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: crayonColors.map((c) {
+                    final selected = _coloringBrush == c;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(20),
+                        onTap: () => setState(() => _coloringBrush = c),
+                        child: Container(
+                          width: 30,
+                          height: 30,
+                          decoration: BoxDecoration(
+                            color: c,
+                            shape: BoxShape.circle,
+                            border: selected ? Border.all(color: Colors.black87, width: 2.5) : null,
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+                TextButton.icon(
+                  onPressed: _checked ? null : () => setState(() => _strokePoints.clear()),
+                  icon: const Icon(Icons.refresh, size: 18),
+                  label: const Text('Hapus'),
+                ),
+              ],
+            ),
+          ],
+        );
+
       case SubExerciseType.tracing:
         return Column(
           children: [
@@ -994,14 +1100,20 @@ class _LessonScreenState extends State<LessonScreen> {
 
 class _TracingPainter extends CustomPainter {
   final List<Offset?> points;
-  _TracingPainter(this.points);
+  final Color color;
+  final double strokeWidth;
+  _TracingPainter(
+    this.points, {
+    this.color = const Color(0xFFFF8C00),
+    this.strokeWidth = 10.0,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFFFF8C00)
+      ..color = color
       ..strokeCap = StrokeCap.round
-      ..strokeWidth = 10.0;
+      ..strokeWidth = strokeWidth;
 
     for (int i = 0; i < points.length - 1; i++) {
       if (points[i] != null && points[i + 1] != null) {

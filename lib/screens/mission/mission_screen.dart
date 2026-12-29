@@ -1,8 +1,116 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import '../../services/app_state.dart';
 
-class MissionScreen extends StatelessWidget {
+class MissionScreen extends StatefulWidget {
   const MissionScreen({super.key});
+
+  @override
+  State<MissionScreen> createState() => _MissionScreenState();
+}
+
+class _MissionScreenState extends State<MissionScreen> {
+  final FlutterTts _tts = FlutterTts();
+  final Set<String> _claimedMissions = {};
+
+  @override
+  void dispose() {
+    _tts.stop();
+    super.dispose();
+  }
+
+  Future<void> _claimMission(String missionId, String title) async {
+    setState(() => _claimedMissions.add(missionId));
+    appState.addStars(15);
+
+    try {
+      await _tts.stop();
+      await _tts.setLanguage('id-ID');
+      await _tts.setSpeechRate(kIsWeb ? 0.85 : 0.48);
+      await _tts.setPitch(1.1);
+      await _tts.setVolume(1.0);
+      await _tts.speak('Selamat! Misi selesai! Kamu mendapat bonus lima belas bintang!');
+    } catch (_) {
+      // ignore
+    }
+
+    if (!mounted) return;
+    showDialog(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0.3, end: 1.0),
+                duration: const Duration(milliseconds: 650),
+                curve: Curves.elasticOut,
+                builder: (_, scale, child) => Transform.scale(scale: scale, child: child),
+                child: Container(
+                  width: 100,
+                  height: 100,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: const RadialGradient(
+                      colors: [Color(0xFFFFF59D), Color(0xFFFFB300)],
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFFFFB300).withValues(alpha: 0.45),
+                        blurRadius: 20,
+                        spreadRadius: 3,
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.card_giftcard_rounded,
+                    color: Colors.white,
+                    size: 56,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              const Text(
+                'Misi Selesai! 🎉',
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF7B4DFF),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Kamu berhasil menyelesaikan misi "$title" dan mendapatkan hadiah +15 ⭐!',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 13, color: Colors.black54, height: 1.4),
+              ),
+              const SizedBox(height: 22),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF7B4DFF),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  ),
+                  child: const Text(
+                    'HEBAT! LANJUTKAN ⭐',
+                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   String _indonesianMonth(int month) {
     const months = [
@@ -263,6 +371,7 @@ class MissionScreen extends StatelessWidget {
     required Color chestColor,
   }) {
     final isDone = current >= target;
+    final isClaimed = _claimedMissions.contains(title);
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -300,22 +409,37 @@ class MissionScreen extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 14),
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: isDone
-                  ? const Color(0xFFE8F5E9)
-                  : chestColor.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(14),
+          const SizedBox(width: 12),
+          if (isDone && !isClaimed)
+            ElevatedButton(
+              onPressed: () => _claimMission(title, title),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFFF8C00),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                elevation: 0,
+              ),
+              child: const Text(
+                'Klaim 🎁',
+                style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+              ),
+            )
+          else
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: isClaimed
+                    ? const Color(0xFFE8F5E9)
+                    : chestColor.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(
+                isClaimed ? Icons.check_circle_rounded : Icons.card_giftcard_rounded,
+                color: isClaimed ? const Color(0xFF00C853) : chestColor,
+                size: 28,
+              ),
             ),
-            child: Icon(
-              isDone ? Icons.check_circle_rounded : Icons.card_giftcard_rounded,
-              color: isDone ? const Color(0xFF00C853) : chestColor,
-              size: 28,
-            ),
-          ),
         ],
       ),
     );
