@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import '../../services/app_state.dart';
 
 class PracticeScreen extends StatefulWidget {
@@ -9,7 +11,7 @@ class PracticeScreen extends StatefulWidget {
 }
 
 class _PracticeScreenState extends State<PracticeScreen> {
-  // Mode 0: Flashcard Huruf, Mode 1: Papan Tulis Bebas, Mode 2: Kuis Kilat
+  // Mode 0: Flashcard Huruf, Mode 1: Papan Tulis Bebas, Mode 2: Huruf & Bunyi
   int _selectedMode = 0;
 
   // Flashcard state
@@ -21,10 +23,33 @@ class _PracticeScreenState extends State<PracticeScreen> {
   Color _brushColor = const Color(0xFFFF8C00);
   int _guideIndex = 0;
 
-  // Quick Quiz state
-  int _quizIndex = 0;
-  int _quizScore = 0;
-  String? _quizFeedback;
+  // Huruf & Bunyi (TTS) state
+  final FlutterTts _tts = FlutterTts();
+  int? _playingSoundIndex;
+
+  @override
+  void dispose() {
+    _tts.stop();
+    super.dispose();
+  }
+
+  Future<void> _playLetterSound(int index, String text, bool isArabic) async {
+    setState(() => _playingSoundIndex = index);
+    try {
+      await _tts.stop();
+      await _tts.setLanguage(isArabic ? 'ar-SA' : 'id-ID');
+      await _tts.setSpeechRate(kIsWeb ? 0.72 : 0.42);
+      await _tts.setVolume(1.0);
+      await _tts.speak(text);
+    } catch (_) {
+      // ignore
+    }
+    Future.delayed(const Duration(seconds: 2), () {
+      if (mounted && _playingSoundIndex == index) {
+        setState(() => _playingSoundIndex = null);
+      }
+    });
+  }
 
   static const _cardsId = [
     {'symbol': 'Aa', 'sound': 'A — Apel', 'emoji': '🍎', 'word': 'A-pel'},
@@ -42,16 +67,20 @@ class _PracticeScreenState extends State<PracticeScreen> {
     {'symbol': 'ج', 'sound': 'Jim — Jamalun (Unta)', 'emoji': '🐪', 'word': 'جَمَلٌ'},
   ];
 
-  static const _quizId = [
-    {'q': 'Huruf awal untuk gambar 🍎 (Apel)?', 'opts': ['A', 'B', 'C', 'D'], 'ans': 'A'},
-    {'q': 'Suku kata untuk 📖 (Buku)?', 'opts': ['BA-JU', 'BU-KU', 'BO-LA', 'BI-RU'], 'ans': 'BU-KU'},
-    {'q': 'Huruf awal untuk 🎲 (Dadu)?', 'opts': ['B', 'C', 'D', 'E'], 'ans': 'D'},
+  static const _soundsId = [
+    {'symbol': 'Aa', 'name': 'Huruf A', 'tts': 'A. Apel', 'tip': 'Buka mulut lebar: "A!"'},
+    {'symbol': 'Bb', 'name': 'Huruf B', 'tts': 'B. Buku', 'tip': 'Rapatkan bibir lalu bunyikan: "B!"'},
+    {'symbol': 'Cc', 'name': 'Huruf C', 'tts': 'C. Ceri', 'tip': 'Ucapkan lembut: "C!"'},
+    {'symbol': 'Dd', 'name': 'Huruf D', 'tts': 'D. Dadu', 'tip': 'Ujung lidah ke langit mulut: "D!"'},
+    {'symbol': 'Ee', 'name': 'Huruf E', 'tts': 'E. Elang', 'tip': 'Senyum ringan lalu bunyikan: "E!"'},
   ];
 
-  static const _quizAr = [
-    {'q': 'Manakah huruf "Ba" (1 titik di bawah)?', 'opts': ['ا', 'ب', 'ت', 'ث'], 'ans': 'ب'},
-    {'q': 'Manakah huruf "Ta" (2 titik di atas)?', 'opts': ['ب', 'ت', 'ث', 'ج'], 'ans': 'ت'},
-    {'q': 'Manakah huruf "Tsa" (3 titik di atas)?', 'opts': ['ا', 'ت', 'ث', 'ح'], 'ans': 'ث'},
+  static const _soundsAr = [
+    {'symbol': 'ا', 'name': 'Alif', 'tts': 'أَ', 'tip': 'Bunyi jelas dari tenggorokan: "A!"'},
+    {'symbol': 'ب', 'name': 'Ba', 'tts': 'بَ', 'tip': '1 titik di bawah, rapatkan bibir: "BA!"'},
+    {'symbol': 'ت', 'name': 'Ta', 'tts': 'تَ', 'tip': '2 titik di atas, ujung lidah ke gigi: "TA!"'},
+    {'symbol': 'ث', 'name': 'Tsa', 'tts': 'ثَ', 'tip': '3 titik di atas, lidah di antara gigi: "TSA!"'},
+    {'symbol': 'ج', 'name': 'Jim', 'tts': 'جَ', 'tip': '1 titik di tengah: "JA!"'},
   ];
 
   @override
@@ -114,7 +143,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
                       const SizedBox(width: 8),
                       _buildModeTab(1, 'Papan Tulis', Icons.brush_rounded, const Color(0xFFFF8C00)),
                       const SizedBox(width: 8),
-                      _buildModeTab(2, 'Kuis Kilat', Icons.bolt_rounded, const Color(0xFF9C4DFF)),
+                      _buildModeTab(2, 'Huruf & Bunyi', Icons.volume_up_rounded, const Color(0xFF9C4DFF)),
                     ],
                   ),
                 ),
@@ -126,7 +155,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
                         ? _buildFlashcardView(isArabic, unlockedCount)
                         : _selectedMode == 1
                             ? _buildFreeCanvasView(isArabic, unlockedCount)
-                            : _buildQuickQuizView(isArabic, unlockedCount),
+                            : _buildLetterSoundsView(isArabic, unlockedCount),
                   ),
                 ),
               ],
@@ -406,109 +435,121 @@ class _PracticeScreenState extends State<PracticeScreen> {
     );
   }
 
-  Widget _buildQuickQuizView(bool isArabic, int unlockedCount) {
-    final allQuestions = isArabic ? _quizAr : _quizId;
-    final questions = allQuestions.take(unlockedCount.clamp(1, allQuestions.length)).toList();
-    final item = questions[_quizIndex % questions.length];
-    final opts = item['opts'] as List<String>;
-    final ans = item['ans'] as String;
+  Widget _buildLetterSoundsView(bool isArabic, int unlockedCount) {
+    final items = isArabic ? _soundsAr : _soundsId;
 
-    return Container(
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'TANTANGAN KILAT ⚡',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12,
-                  color: Color(0xFF9C4DFF),
-                ),
-              ),
-              Text(
-                'Skor: $_quizScore',
-                style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFFF8C00)),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Text(
-            item['q'] as String,
-            style: const TextStyle(
-              fontSize: 19,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF2D3142),
-            ),
-          ),
-          const SizedBox(height: 20),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 2.1,
-            children: opts.map((opt) {
-              return ElevatedButton(
-                onPressed: () {
-                  final ok = opt == ans;
-                  setState(() {
-                    if (ok) {
-                      _quizScore++;
-                      appState.addStars(5);
-                      _quizFeedback = 'Benar! +5 ⭐';
-                    } else {
-                      _quizFeedback = 'Kurang tepat, jawabannya "$ans".';
-                    }
-                    _quizIndex = (_quizIndex + 1) % questions.length;
-                  });
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Ketuk huruf yang terbuka untuk mendengarkan bunyi & pelafalannya:',
+          style: TextStyle(fontSize: 13, color: Colors.black54),
+        ),
+        const SizedBox(height: 14),
+        ...List.generate(items.length, (i) {
+          final item = items[i];
+          final isLocked = i >= unlockedCount;
+          final isPlaying = _playingSoundIndex == i;
+
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Material(
+              color: isLocked ? const Color(0xFFF1F3F6) : Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(20),
+                mouseCursor: SystemMouseCursors.click,
+                onTap: () {
+                  if (isLocked) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Selesaikan level sebelumnya di Home untuk membuka huruf ini! 🔒'),
+                        backgroundColor: Colors.orange,
+                        duration: Duration(seconds: 2),
+                      ),
+                    );
+                    return;
+                  }
+                  _playLetterSound(i, item['tts']!, isArabic);
                 },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFF5F7FA),
-                  foregroundColor: const Color(0xFF2D3142),
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    side: BorderSide(color: Colors.grey.shade300),
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: isPlaying
+                          ? const Color(0xFF9C4DFF)
+                          : Colors.grey.shade200,
+                      width: isPlaying ? 2 : 1,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 56,
+                        height: 56,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: isLocked
+                              ? Colors.grey.shade300
+                              : const Color(0xFFF3E5F5),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Text(
+                          item['symbol']!,
+                          style: TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.bold,
+                            color: isLocked
+                                ? Colors.grey.shade600
+                                : const Color(0xFF7B1FA2),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item['name']!,
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15,
+                                color: isLocked ? Colors.grey : const Color(0xFF2D3142),
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              isLocked
+                                  ? 'Terkunci • Selesaikan level di Home'
+                                  : item['tip']!,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: isLocked ? Colors.grey : Colors.black54,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Icon(
+                        isLocked
+                            ? Icons.lock_rounded
+                            : (isPlaying ? Icons.graphic_eq : Icons.volume_up_rounded),
+                        color: isLocked
+                            ? Colors.grey
+                            : const Color(0xFF9C4DFF),
+                        size: 26,
+                      ),
+                    ],
                   ),
                 ),
-                child: Text(
-                  opt,
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-                ),
-              );
-            }).toList(),
-          ),
-          if (_quizFeedback != null) ...[
-            const SizedBox(height: 16),
-            Text(
-              _quizFeedback!,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: _quizFeedback!.startsWith('Benar')
-                    ? const Color(0xFF00C853)
-                    : Colors.red,
               ),
             ),
-          ],
-        ],
-      ),
+          );
+        }),
+      ],
     );
   }
 }
