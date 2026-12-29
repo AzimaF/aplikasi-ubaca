@@ -98,24 +98,37 @@ class AppState extends ChangeNotifier {
 
   bool _updateDailyStreak() {
     final now = DateTime.now();
-    final today = _formatDate(now);
-    final yesterday = _formatDate(now.subtract(const Duration(days: 1)));
+    final todayDate = DateTime(now.year, now.month, now.day);
+    final today = _formatDate(todayDate);
 
+    // Api pembelajaran hanya menyala sekali di hari yang sama
     if (lastStudyDate == today) {
       if (currentStreak == 0) {
         currentStreak = 1;
         return true;
       }
       return false;
-    } else if (lastStudyDate == yesterday) {
-      currentStreak += 1;
-      lastStudyDate = today;
-      return true;
-    } else {
-      currentStreak = 1;
-      lastStudyDate = today;
-      return true;
     }
+
+    if (lastStudyDate.isNotEmpty) {
+      final parsed = DateTime.tryParse(lastStudyDate);
+      if (parsed != null) {
+        final lastDate = DateTime(parsed.year, parsed.month, parsed.day);
+        final diffDays = todayDate.difference(lastDate).inDays;
+        // diffDays == 1: konsisten tiap hari
+        // diffDays == 2: toleransi lupa 1 hari (masih bisa dilanjutkan)
+        if (diffDays == 1 || diffDays == 2) {
+          currentStreak += 1;
+          lastStudyDate = today;
+          return true;
+        }
+      }
+    }
+
+    // Pertama kali belajar atau lewat dari 1 hari lupa -> mulai dari 1 lagi
+    currentStreak = 1;
+    lastStudyDate = today;
+    return true;
   }
 
   /// Mengembalikan `true` jika rentetan api (streak) hari ini baru saja dimulai / bertambah.

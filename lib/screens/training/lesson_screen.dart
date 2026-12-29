@@ -209,9 +209,13 @@ class _LessonScreenState extends State<LessonScreen> {
             _isListening = false;
             _voiceFeedback = spoken.isEmpty
                 ? 'Suara belum terdengar. Coba klik mikrofon dan ucapkan lagi!'
-                : 'Belum sesuai (terdengar: "$spoken"). Seharusnya: "${ex.mainSymbol}". Klik PERIKSA untuk lanjut ke remedial atau coba ucapkan lagi.';
+                : 'Salah (terdengar: "$spoken"). Soal ini masuk ke slide Remedial.';
           }
         });
+        // Jika suara sudah final & terdengar kata, langsung kunci & periksa otomatis (tidak bisa voice ulang di slide ini)
+        if (matched || (result.finalResult && spoken.isNotEmpty)) {
+          if (!_checked) _checkAnswer();
+        }
       },
     );
   }
@@ -583,8 +587,12 @@ class _LessonScreenState extends State<LessonScreen> {
 
   void _showStreakCelebration() {
     final streak = appState.currentStreak;
-    final todayWeekday = DateTime.now().weekday; // 1=Sen .. 7=Min
-    const dayLabels = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+    final now = DateTime.now();
+    final todayDate = DateTime(now.year, now.month, now.day);
+    // Mulai tampilan 7 hari dari hari awal rentetan (maks 6 hari sebelum hari ini)
+    final daysBack = (streak - 1).clamp(0, 6);
+    final startDate = todayDate.subtract(Duration(days: daysBack));
+    const dayNames = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
     showDialog(
       context: context,
@@ -650,13 +658,14 @@ class _LessonScreenState extends State<LessonScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: List.generate(7, (i) {
-                  final dayNum = i + 1;
-                  final isToday = dayNum == todayWeekday;
-                  final isActive = dayNum <= todayWeekday && dayNum > todayWeekday - streak;
+                  final date = startDate.add(Duration(days: i));
+                  final isToday = date == todayDate;
+                  final isActive = !date.isAfter(todayDate);
+                  final label = dayNames[date.weekday - 1];
                   return Column(
                     children: [
                       Text(
-                        dayLabels[i],
+                        label,
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
@@ -888,7 +897,7 @@ class _LessonScreenState extends State<LessonScreen> {
                     ),
                     const SizedBox(width: 12),
                     ElevatedButton.icon(
-                      onPressed: () => _toggleListen(ex),
+                      onPressed: _checked ? null : () => _toggleListen(ex),
                       icon: Icon(
                         _isListening ? Icons.stop_circle : Icons.mic_rounded,
                         color: Colors.white,
