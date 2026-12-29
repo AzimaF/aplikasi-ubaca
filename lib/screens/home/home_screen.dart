@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import '../../data/curriculum_data.dart';
 import '../../services/app_state.dart';
 import '../main_navigation.dart';
 import '../training/lesson_screen.dart';
@@ -12,42 +13,6 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final List<Map<String, dynamic>> _readingLevelsId = const [
-    {'id': 1, 'title': 'Huruf Vokal A-U', 'subtitle': 'Fonik & Bunyi Dasar', 'icon': Icons.star},
-    {'id': 2, 'title': 'Huruf B, C, D', 'subtitle': 'Suku Kata Ringan', 'icon': Icons.menu_book},
-    {'id': 3, 'title': 'Suku Kata Ba-Bi-Bu', 'subtitle': 'Gabung 2 Huruf', 'icon': Icons.record_voice_over},
-    {'id': 4, 'title': 'Kata 2 Suku Kata', 'subtitle': 'Bu-ku, Ba-ju, Bo-la', 'icon': Icons.auto_stories},
-    {'id': 5, 'title': 'Tantangan Membaca', 'subtitle': 'Evaluasi Unit 1', 'icon': Icons.emoji_events},
-    {'id': 6, 'title': 'Kalimat Pendek', 'subtitle': 'Unit 2: Membaca Lancar', 'icon': Icons.workspace_premium},
-  ];
-
-  final List<Map<String, dynamic>> _writingLevelsId = const [
-    {'id': 1, 'title': 'Garis & Lengkung', 'subtitle': 'Motorik Halus', 'icon': Icons.edit},
-    {'id': 2, 'title': 'Tulis Huruf A - E', 'subtitle': 'Ikuti Titik Panduan', 'icon': Icons.draw},
-    {'id': 3, 'title': 'Tulis Huruf F - J', 'subtitle': 'Latihan Goresan', 'icon': Icons.brush},
-    {'id': 4, 'title': 'Tulis Suku Kata', 'subtitle': 'Ba, Bi, Bu, Be, Bo', 'icon': Icons.create},
-    {'id': 5, 'title': 'Tulis Kata Pendek', 'subtitle': 'Tantangan Unit 1', 'icon': Icons.emoji_events},
-    {'id': 6, 'title': 'Menulis Kalimat', 'subtitle': 'Unit 2: Penulis Cilik', 'icon': Icons.workspace_premium},
-  ];
-
-  final List<Map<String, dynamic>> _readingLevelsAr = const [
-    {'id': 1, 'title': 'Huruf Ba (ب)', 'subtitle': 'Fonik & Lafal Iqro 1', 'icon': Icons.star},
-    {'id': 2, 'title': 'Huruf Ta (ت)', 'subtitle': 'Makhraj & Bunyi', 'icon': Icons.menu_book},
-    {'id': 3, 'title': 'Huruf Tsa (ث)', 'subtitle': 'Pelafalan Lembut', 'icon': Icons.record_voice_over},
-    {'id': 4, 'title': 'Huruf Jim (ج)', 'subtitle': 'Kata Arab Bergambar', 'icon': Icons.auto_stories},
-    {'id': 5, 'title': 'Huruf Ha (ح)', 'subtitle': 'Tantangan Unit 1', 'icon': Icons.emoji_events},
-    {'id': 6, 'title': 'Gabung Harakat', 'subtitle': 'Unit 2: Iqro Lancar', 'icon': Icons.workspace_premium},
-  ];
-
-  final List<Map<String, dynamic>> _writingLevelsAr = const [
-    {'id': 1, 'title': 'Tulis Alif & Ba (ا ب)', 'subtitle': 'Goresan Kanan ke Kiri', 'icon': Icons.edit},
-    {'id': 2, 'title': 'Tulis Ta & Tsa (ت ث)', 'subtitle': 'Ikuti Titik Panduan', 'icon': Icons.draw},
-    {'id': 3, 'title': 'Tulis Jim & Ha (ج ح)', 'subtitle': 'Latihan Lengkung', 'icon': Icons.brush},
-    {'id': 4, 'title': 'Sambung 2 Huruf', 'subtitle': 'Huruf Hijaiyah Sambung', 'icon': Icons.create},
-    {'id': 5, 'title': 'Tulis Kata Arab', 'subtitle': 'Tantangan Unit 1', 'icon': Icons.emoji_events},
-    {'id': 6, 'title': 'Menulis Harakat', 'subtitle': 'Unit 2: Penulis Iqro', 'icon': Icons.workspace_premium},
-  ];
-
   void _showLanguagePicker() {
     showDialog(
       context: context,
@@ -140,11 +105,11 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _openTraining(Map<String, dynamic> level, bool isLocked) {
+  void _openTraining(LevelData level, bool isLocked) {
     if (isLocked) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Selesaikan level sebelumnya untuk membuka "${level['title']}"! 🔒'),
+          content: Text('Selesaikan level sebelumnya untuk membuka "${level.title}"! 🔒'),
           backgroundColor: Colors.orange.shade800,
           duration: const Duration(seconds: 2),
         ),
@@ -185,7 +150,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     color: accentColor.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: Icon(level['icon'] as IconData, color: accentColor, size: 26),
+                  child: Icon(level.icon, color: accentColor, size: 26),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -193,7 +158,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        level['title'] as String,
+                        level.title,
                         style: const TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 18,
@@ -201,7 +166,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
                       Text(
-                        '${level['subtitle']} • 3 Sub-Latihan',
+                        '${level.subtitle} • 3 Sub-Latihan',
                         style: const TextStyle(fontSize: 12, color: Colors.grey),
                       ),
                     ],
@@ -210,7 +175,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
             const SizedBox(height: 16),
-            _buildSubPreviewRow('1', 'Kenali Huruf & Bunyi', accentColor),
+            _buildSubPreviewRow('1', isWriting ? 'Kenali Bentuk Tulisan' : 'Dengarkan & Ucapkan Suara', accentColor),
             const SizedBox(height: 8),
             _buildSubPreviewRow(
               '2',
@@ -231,8 +196,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   context,
                   MaterialPageRoute(
                     builder: (context) => LessonScreen(
-                      levelId: level['id'] as int,
-                      levelTitle: level['title'] as String,
+                      levelId: level.id,
+                      levelTitle: level.title,
                       isArabic: isArabic,
                       isWriting: isWriting,
                     ),
@@ -285,12 +250,8 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (context, _) {
         final isWriting = appState.isWritingTrack;
         final isArabic = appState.selectedLanguage == 'ar';
-        final levels = isArabic
-            ? (isWriting ? _writingLevelsAr : _readingLevelsAr)
-            : (isWriting ? _writingLevelsId : _readingLevelsId);
+        final units = CurriculumData.getUnits(isArabic);
         final completedCount = appState.completedLetters;
-        final unitColor = isWriting ? const Color(0xFFFF8C00) : const Color(0xFF9C4DFF);
-        final unitShadow = isWriting ? const Color(0xFFD86B00) : const Color(0xFF7B2CBF);
 
         return Scaffold(
           backgroundColor: const Color(0xFFF8F9FE),
@@ -301,33 +262,21 @@ class _HomeScreenState extends State<HomeScreen> {
                 _buildTrackSelector(isWriting),
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
                     child: Column(
-                      children: [
-                        _buildUnitBanner(
-                          isWriting: isWriting,
-                          isArabic: isArabic,
-                          color: unitColor,
-                          shadowColor: unitShadow,
-                        ),
-                        const SizedBox(height: 18),
-                        Text(
-                          isArabic
-                              ? (isWriting
-                                  ? 'Latihan menulis huruf Hijaiyah & harakat bertahap'
-                                  : 'Mengenal huruf Hijaiyah, makhraj, dan membaca Iqro')
-                              : (isWriting
-                                  ? 'Latihan menulis huruf alfabet & kata Bahasa Indonesia'
-                                  : 'Mengenal alfabet, suku kata, dan membaca lancar'),
-                          style: TextStyle(
-                            color: Colors.grey.shade600,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13,
-                          ),
-                        ),
-                        const SizedBox(height: 22),
-                        _buildDuolingoPath(levels, completedCount, isWriting),
-                      ],
+                      children: units.map((unit) {
+                        return Column(
+                          children: [
+                            _buildUnitBanner(
+                              unit: unit,
+                              isWriting: isWriting,
+                            ),
+                            const SizedBox(height: 18),
+                            _buildDuolingoPath(unit.levels, completedCount, isWriting),
+                            const SizedBox(height: 24),
+                          ],
+                        );
+                      }).toList(),
                     ),
                   ),
                 ),
@@ -558,20 +507,18 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildUnitBanner({
+    required UnitData unit,
     required bool isWriting,
-    required bool isArabic,
-    required Color color,
-    required Color shadowColor,
   }) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: color,
+        color: unit.color,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: shadowColor,
+            color: unit.shadowColor,
             offset: const Offset(0, 5),
             blurRadius: 0,
           ),
@@ -584,32 +531,27 @@ class _HomeScreenState extends State<HomeScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${isArabic ? "BAHASA ARAB" : "BAHASA INDONESIA"} • UNIT ${appState.currentLevel}',
+                  unit.headerTitle,
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.85),
+                    color: Colors.white.withValues(alpha: 0.9),
                     fontWeight: FontWeight.bold,
                     fontSize: 12,
-                    letterSpacing: 0.8,
+                    letterSpacing: 0.7,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  isArabic
-                      ? (isWriting
-                          ? 'Menulis Huruf Hijaiyah Dasar'
-                          : 'Mengenal Huruf Hijaiyah & Iqro')
-                      : (isWriting
-                          ? 'Menulis Huruf & Suku Kata Dasar'
-                          : 'Mengenal Huruf & Pelafalan Dasar'),
+                  unit.headerSubtitle,
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
-                    fontSize: 18,
+                    fontSize: 16,
                   ),
                 ),
               ],
             ),
           ),
+          const SizedBox(width: 10),
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
@@ -628,19 +570,20 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildDuolingoPath(
-    List<Map<String, dynamic>> levels,
+    List<LevelData> levels,
     int completedCount,
     bool isWriting,
   ) {
     // Pola zig-zag horizontal ala Duolingo (-1.0 kiri, 0.0 tengah, 1.0 kanan)
-    const offsets = [0.0, -0.45, -0.65, -0.2, 0.35, 0.0];
+    const offsets = [0.0, -0.45, -0.65, -0.2, 0.35];
 
     return Column(
       children: List.generate(levels.length, (index) {
         final level = levels[index];
-        final isCompleted = index < completedCount;
-        final isCurrent = index == completedCount;
-        final isLocked = index > completedCount;
+        final globalIndex = level.id - 1;
+        final isCompleted = globalIndex < completedCount;
+        final isCurrent = globalIndex == completedCount;
+        final isLocked = globalIndex > completedCount;
         final alignX = offsets[index % offsets.length];
 
         return Padding(
@@ -661,7 +604,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildLevelNode({
-    required Map<String, dynamic> level,
+    required LevelData level,
     required bool isCompleted,
     required bool isCurrent,
     required bool isLocked,
@@ -678,7 +621,7 @@ class _HomeScreenState extends State<HomeScreen> {
     } else if (isCurrent) {
       mainColor = isWriting ? const Color(0xFFFF8C00) : const Color(0xFF00C853);
       shadowColor = isWriting ? const Color(0xFFD86B00) : const Color(0xFF009624);
-      icon = level['icon'] as IconData;
+      icon = level.icon;
     } else {
       mainColor = const Color(0xFFE0E0E0);
       shadowColor = const Color(0xFFBDBDBD);
@@ -765,7 +708,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SizedBox(height: 10),
         Text(
-          level['title'] as String,
+          level.title,
           style: TextStyle(
             fontWeight: FontWeight.bold,
             fontSize: 13,
@@ -773,7 +716,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         Text(
-          level['subtitle'] as String,
+          level.subtitle,
           style: TextStyle(
             fontSize: 11,
             color: Colors.grey.shade500,

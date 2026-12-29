@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
+import '../../data/curriculum_data.dart';
 import '../../services/app_state.dart';
 
 class PracticeScreen extends StatefulWidget {
@@ -51,45 +52,16 @@ class _PracticeScreenState extends State<PracticeScreen> {
     });
   }
 
-  static const _cardsId = [
-    {'symbol': 'Aa', 'sound': 'A — Apel', 'emoji': '🍎', 'word': 'A-pel'},
-    {'symbol': 'Bb', 'sound': 'B — Buku', 'emoji': '📖', 'word': 'Bu-ku'},
-    {'symbol': 'Cc', 'sound': 'C — Ceri', 'emoji': '🍒', 'word': 'Ce-ri'},
-    {'symbol': 'Dd', 'sound': 'D — Dadu', 'emoji': '🎲', 'word': 'Da-du'},
-    {'symbol': 'Ee', 'sound': 'E — Elang', 'emoji': '🦅', 'word': 'E-lang'},
-  ];
-
-  static const _cardsAr = [
-    {'symbol': 'ا', 'sound': 'Alif — Asadun (Singa)', 'emoji': '🦁', 'word': 'أَسَدٌ'},
-    {'symbol': 'ب', 'sound': 'Ba — Baitun (Rumah)', 'emoji': '🏠', 'word': 'بَيْتٌ'},
-    {'symbol': 'ت', 'sound': 'Ta — Tamrun (Kurma)', 'emoji': '🌴', 'word': 'تَمْرٌ'},
-    {'symbol': 'ث', 'sound': 'Tsa — Tsaubun (Baju)', 'emoji': '👕', 'word': 'ثَوْبٌ'},
-    {'symbol': 'ج', 'sound': 'Jim — Jamalun (Unta)', 'emoji': '🐪', 'word': 'جَمَلٌ'},
-  ];
-
-  static const _soundsId = [
-    {'symbol': 'Aa', 'name': 'Huruf A', 'tts': 'A. Apel', 'tip': 'Buka mulut lebar: "A!"'},
-    {'symbol': 'Bb', 'name': 'Huruf B', 'tts': 'B. Buku', 'tip': 'Rapatkan bibir lalu bunyikan: "B!"'},
-    {'symbol': 'Cc', 'name': 'Huruf C', 'tts': 'C. Ceri', 'tip': 'Ucapkan lembut: "C!"'},
-    {'symbol': 'Dd', 'name': 'Huruf D', 'tts': 'D. Dadu', 'tip': 'Ujung lidah ke langit mulut: "D!"'},
-    {'symbol': 'Ee', 'name': 'Huruf E', 'tts': 'E. Elang', 'tip': 'Senyum ringan lalu bunyikan: "E!"'},
-  ];
-
-  static const _soundsAr = [
-    {'symbol': 'ا', 'name': 'Alif', 'tts': 'أَ', 'tip': 'Bunyi jelas dari tenggorokan: "A!"'},
-    {'symbol': 'ب', 'name': 'Ba', 'tts': 'بَ', 'tip': '1 titik di bawah, rapatkan bibir: "BA!"'},
-    {'symbol': 'ت', 'name': 'Ta', 'tts': 'تَ', 'tip': '2 titik di atas, ujung lidah ke gigi: "TA!"'},
-    {'symbol': 'ث', 'name': 'Tsa', 'tts': 'ثَ', 'tip': '3 titik di atas, lidah di antara gigi: "TSA!"'},
-    {'symbol': 'ج', 'name': 'Jim', 'tts': 'جَ', 'tip': '1 titik di tengah: "JA!"'},
-  ];
-
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: appState,
       builder: (context, _) {
         final isArabic = appState.selectedLanguage == 'ar';
-        final totalCards = isArabic ? _cardsAr.length : _cardsId.length;
+        final allLevels = CurriculumData.getUnits(isArabic)
+            .expand((u) => u.levels)
+            .toList();
+        final totalCards = allLevels.length;
         final unlockedCount = (appState.completedLetters + 1).clamp(1, totalCards);
         return Scaffold(
           backgroundColor: const Color(0xFFF8F9FE),
@@ -152,10 +124,10 @@ class _PracticeScreenState extends State<PracticeScreen> {
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.all(20),
                     child: _selectedMode == 0
-                        ? _buildFlashcardView(isArabic, unlockedCount)
+                        ? _buildFlashcardView(allLevels, unlockedCount)
                         : _selectedMode == 1
-                            ? _buildFreeCanvasView(isArabic, unlockedCount)
-                            : _buildLetterSoundsView(isArabic, unlockedCount),
+                            ? _buildFreeCanvasView(allLevels, unlockedCount)
+                            : _buildLetterSoundsView(allLevels, isArabic, unlockedCount),
                   ),
                 ),
               ],
@@ -202,9 +174,8 @@ class _PracticeScreenState extends State<PracticeScreen> {
     );
   }
 
-  Widget _buildFlashcardView(bool isArabic, int unlockedCount) {
-    final allCards = isArabic ? _cardsAr : _cardsId;
-    final cards = allCards.take(unlockedCount).toList();
+  Widget _buildFlashcardView(List<LevelData> allLevels, int unlockedCount) {
+    final cards = allLevels.take(unlockedCount).toList();
     final safeIndex = _cardIndex % cards.length;
     final card = cards[safeIndex];
 
@@ -236,18 +207,20 @@ class _PracticeScreenState extends State<PracticeScreen> {
             child: Column(
               children: [
                 Text(
-                  _showWordSide ? card['emoji']! : card['symbol']!,
+                  _showWordSide ? card.wordEmoji : card.symbol,
+                  textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: _showWordSide ? 68 : 88,
+                    fontSize: _showWordSide ? 64 : 52,
                     fontWeight: FontWeight.bold,
                     color: const Color(0xFF1E88E5),
                   ),
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  _showWordSide ? card['word']! : card['sound']!,
+                  _showWordSide ? card.wordAnswer : card.title,
+                  textAlign: TextAlign.center,
                   style: const TextStyle(
-                    fontSize: 22,
+                    fontSize: 20,
                     fontWeight: FontWeight.bold,
                     color: Color(0xFF2D3142),
                   ),
@@ -317,8 +290,8 @@ class _PracticeScreenState extends State<PracticeScreen> {
     );
   }
 
-  Widget _buildFreeCanvasView(bool isArabic, int unlockedCount) {
-    final guides = isArabic ? ['ا', 'ب', 'ت', 'ث', 'ج', 'ح'] : ['A', 'B', 'C', 'D', 'E', 'F'];
+  Widget _buildFreeCanvasView(List<LevelData> allLevels, int unlockedCount) {
+    final guides = allLevels.map((e) => e.symbol).toList();
     final safeGuide = (_guideIndex % unlockedCount).clamp(0, unlockedCount - 1);
     final currentGuide = guides[safeGuide];
     const colors = [
@@ -448,14 +421,12 @@ class _PracticeScreenState extends State<PracticeScreen> {
     );
   }
 
-  Widget _buildLetterSoundsView(bool isArabic, int unlockedCount) {
-    final items = isArabic ? _soundsAr : _soundsId;
-
+  Widget _buildLetterSoundsView(List<LevelData> items, bool isArabic, int unlockedCount) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Ketuk huruf yang terbuka untuk mendengarkan bunyi & pelafalannya:',
+          'Ketuk materi yang terbuka untuk mendengarkan bunyi & pelafalannya:',
           style: TextStyle(fontSize: 13, color: Colors.black54),
         ),
         const SizedBox(height: 14),
@@ -476,14 +447,14 @@ class _PracticeScreenState extends State<PracticeScreen> {
                   if (isLocked) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
-                        content: Text('Selesaikan level sebelumnya di Home untuk membuka huruf ini! 🔒'),
+                        content: Text('Selesaikan level sebelumnya di Home untuk membuka materi ini! 🔒'),
                         backgroundColor: Colors.orange,
                         duration: Duration(seconds: 2),
                       ),
                     );
                     return;
                   }
-                  _playLetterSound(i, item['tts']!, isArabic);
+                  _playLetterSound(i, item.ttsText, isArabic);
                 },
                 child: Container(
                   padding: const EdgeInsets.all(14),
@@ -499,8 +470,9 @@ class _PracticeScreenState extends State<PracticeScreen> {
                   child: Row(
                     children: [
                       Container(
-                        width: 56,
+                        width: 58,
                         height: 56,
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: isLocked
@@ -508,14 +480,17 @@ class _PracticeScreenState extends State<PracticeScreen> {
                               : const Color(0xFFF3E5F5),
                           borderRadius: BorderRadius.circular(16),
                         ),
-                        child: Text(
-                          item['symbol']!,
-                          style: TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.bold,
-                            color: isLocked
-                                ? Colors.grey.shade600
-                                : const Color(0xFF7B1FA2),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            item.symbol,
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                              color: isLocked
+                                  ? Colors.grey.shade600
+                                  : const Color(0xFF7B1FA2),
+                            ),
                           ),
                         ),
                       ),
@@ -525,7 +500,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              item['name']!,
+                              item.title,
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 15,
@@ -535,8 +510,8 @@ class _PracticeScreenState extends State<PracticeScreen> {
                             const SizedBox(height: 3),
                             Text(
                               isLocked
-                                  ? 'Terkunci • Selesaikan level di Home'
-                                  : item['tip']!,
+                                  ? 'Terkunci • ${item.subtitle}'
+                                  : item.helperTip,
                               style: TextStyle(
                                 fontSize: 12,
                                 color: isLocked ? Colors.grey : Colors.black54,
