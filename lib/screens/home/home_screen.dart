@@ -356,7 +356,7 @@ class _HomeScreenState extends State<HomeScreen> {
           InkWell(
             borderRadius: BorderRadius.circular(24),
             mouseCursor: SystemMouseCursors.click,
-            onTap: () => MainNavigation.switchTab(context, 2),
+            onTap: () => MainNavigation.switchTab(context, 3),
             child: CircleAvatar(
               radius: 20,
               backgroundColor: const Color(0xFFFFE0B2),

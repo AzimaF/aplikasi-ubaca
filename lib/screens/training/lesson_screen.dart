@@ -321,12 +321,12 @@ class _LessonScreenState extends State<LessonScreen> {
       });
     } else {
       // Selesai semua sub-latihan -> catat progres asli ke AppState & Firestore!
-      appState.completeLetter();
-      _showCompletionDialog();
+      final streakUpdated = appState.completeLetter();
+      _showCompletionDialog(streakUpdated: streakUpdated);
     }
   }
 
-  void _showCompletionDialog() {
+  void _showCompletionDialog({required bool streakUpdated}) {
     final accuracy = ((_correctCount / _exercises.length) * 100).round();
     showDialog(
       context: context,
@@ -368,7 +368,11 @@ class _LessonScreenState extends State<LessonScreen> {
             child: ElevatedButton(
               onPressed: () {
                 Navigator.pop(ctx);
-                Navigator.pop(context);
+                if (streakUpdated) {
+                  _showStreakCelebration();
+                } else {
+                  Navigator.pop(context);
+                }
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF00C853),
@@ -382,6 +386,140 @@ class _LessonScreenState extends State<LessonScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  void _showStreakCelebration() {
+    final streak = appState.currentStreak;
+    final todayWeekday = DateTime.now().weekday; // 1=Sen .. 7=Min
+    const dayLabels = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0.3, end: 1.0),
+                duration: const Duration(milliseconds: 700),
+                curve: Curves.elasticOut,
+                builder: (context, scale, child) {
+                  return Transform.scale(
+                    scale: scale,
+                    child: Container(
+                      width: 112,
+                      height: 112,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: const RadialGradient(
+                          colors: [Color(0xFFFFE082), Color(0xFFFF6D00)],
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFFFF6D00).withValues(alpha: 0.45),
+                            blurRadius: 24,
+                            spreadRadius: 4,
+                          ),
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.local_fire_department_rounded,
+                        color: Colors.white,
+                        size: 68,
+                      ),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 18),
+              Text(
+                '$streak Hari Rentetan!',
+                style: const TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFFFF6D00),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                streak == 1
+                    ? 'Api Belajarmu resmi menyala hari ini! Teruskan belajar setiap hari agar apinya tidak padam.'
+                    : 'Keren! Kamu berhasil melanjutkan rentetan belajarmu hari ini!',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 13, color: Colors.black54, height: 1.4),
+              ),
+              const SizedBox(height: 22),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: List.generate(7, (i) {
+                  final dayNum = i + 1;
+                  final isToday = dayNum == todayWeekday;
+                  final isActive = dayNum <= todayWeekday && dayNum > todayWeekday - streak;
+                  return Column(
+                    children: [
+                      Text(
+                        dayLabels[i],
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
+                          color: isToday ? const Color(0xFFFF6D00) : Colors.grey,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Container(
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(
+                          color: isActive ? const Color(0xFFFF8C00) : const Color(0xFFEDEFF5),
+                          shape: BoxShape.circle,
+                          border: isToday
+                              ? Border.all(color: const Color(0xFFFF6D00), width: 2)
+                              : null,
+                        ),
+                        child: Icon(
+                          isActive ? Icons.check_rounded : Icons.circle,
+                          color: isActive ? Colors.white : Colors.transparent,
+                          size: 16,
+                        ),
+                      ),
+                    ],
+                  );
+                }),
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    Navigator.pop(context);
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFFF8C00),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    elevation: 0,
+                  ),
+                  child: const Text(
+                    'TERUSKAN API BELAJAR! 🔥',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

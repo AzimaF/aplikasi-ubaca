@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'home/home_screen.dart';
+import 'practice/practice_screen.dart';
 import 'mission/mission_screen.dart';
 import 'account/account_screen.dart';
 
@@ -25,17 +26,18 @@ class _MainNavigationState extends State<MainNavigation> {
   @override
   void initState() {
     super.initState();
-    _currentIndex = widget.initialIndex.clamp(0, 2);
+    _currentIndex = widget.initialIndex.clamp(0, 3);
   }
 
   void setTab(int index) {
     setState(() {
-      _currentIndex = index.clamp(0, 2);
+      _currentIndex = index.clamp(0, 3);
     });
   }
 
   final List<Widget> _screens = const [
     HomeScreen(),
+    PracticeScreen(),
     MissionScreen(),
     AccountScreen(),
   ];
@@ -72,6 +74,11 @@ class _MainNavigationState extends State<MainNavigation> {
                 icon: Icon(CupertinoIcons.home),
                 activeIcon: Icon(CupertinoIcons.house_fill),
                 label: 'Home',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(CupertinoIcons.bolt),
+                activeIcon: Icon(CupertinoIcons.bolt_fill),
+                label: 'Latihan',
               ),
               BottomNavigationBarItem(
                 icon: Icon(CupertinoIcons.rosette),

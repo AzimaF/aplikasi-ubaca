@@ -96,29 +96,37 @@ class AppState extends ChangeNotifier {
   String _formatDate(DateTime dt) =>
       '${dt.year.toString().padLeft(4, '0')}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
 
-  void _updateDailyStreak() {
+  bool _updateDailyStreak() {
     final now = DateTime.now();
     final today = _formatDate(now);
     final yesterday = _formatDate(now.subtract(const Duration(days: 1)));
 
     if (lastStudyDate == today) {
-      if (currentStreak == 0) currentStreak = 1;
+      if (currentStreak == 0) {
+        currentStreak = 1;
+        return true;
+      }
+      return false;
     } else if (lastStudyDate == yesterday) {
       currentStreak += 1;
       lastStudyDate = today;
+      return true;
     } else {
       currentStreak = 1;
       lastStudyDate = today;
+      return true;
     }
   }
 
-  void completeLetter() {
+  /// Mengembalikan `true` jika rentetan api (streak) hari ini baru saja dimulai / bertambah.
+  bool completeLetter() {
     completedLetters++;
     stars += 10;
     currentLevel = (completedLetters ~/ 5) + 1;
-    _updateDailyStreak();
+    final streakUpdated = _updateDailyStreak();
     notifyListeners();
     authService.syncProgress();
+    return streakUpdated;
   }
 
   void setMascot(String mascot) {
