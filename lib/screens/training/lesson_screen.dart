@@ -4,6 +4,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import '../../data/curriculum_data.dart';
 import '../../services/app_state.dart';
+import '../../widgets/ubaca_owl_mascot.dart';
 
 enum SubExerciseType { intro, multipleChoice, buildWord, tracing, coloring }
 
@@ -314,14 +315,7 @@ class _LessonScreenState extends State<LessonScreen> {
               duration: const Duration(milliseconds: 650),
               curve: Curves.elasticOut,
               builder: (_, scale, child) => Transform.scale(scale: scale, child: child),
-              child: ClipOval(
-                child: Image.asset(
-                  'public/ubaca_app_logo.png',
-                  width: 88,
-                  height: 88,
-                  fit: BoxFit.cover,
-                ),
-              ),
+              child: const UbacaOwlMascot(size: 92),
             ),
             const SizedBox(height: 8),
             const Text(
@@ -438,18 +432,11 @@ class _LessonScreenState extends State<LessonScreen> {
                           ),
                         ],
                       ),
-                      child: Stack(
+                      child: const Stack(
                         alignment: Alignment.center,
                         children: [
-                          ClipOval(
-                            child: Image.asset(
-                              'public/ubaca_app_logo.png',
-                              width: 88,
-                              height: 88,
-                              fit: BoxFit.cover,
-                            ),
-                          ),
-                          const Positioned(
+                          UbacaOwlMascot(size: 86),
+                          Positioned(
                             bottom: 2,
                             right: 2,
                             child: Icon(

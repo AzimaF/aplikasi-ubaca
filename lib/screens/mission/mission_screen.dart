@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import '../../services/app_state.dart';
+import '../../widgets/ubaca_owl_mascot.dart';
 
 class MissionScreen extends StatefulWidget {
   const MissionScreen({super.key});
@@ -67,14 +68,9 @@ class _MissionScreenState extends State<MissionScreen> {
                       ),
                     ],
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: ClipOval(
-                      child: Image.asset(
-                        'public/ubaca_app_logo.png',
-                        fit: BoxFit.cover,
-                      ),
-                    ),
+                  child: const Padding(
+                    padding: EdgeInsets.all(6),
+                    child: UbacaOwlMascot(size: 84),
                   ),
                 ),
               ),

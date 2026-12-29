@@ -1556,36 +1556,60 @@ class CurriculumData {
   ];
 
   static List<UnitData> getUnits(bool isArabic) {
-    // 4 Unit x 5 Level = tepat 20 Level sampai akhir (termasuk Mewarnai di ID & Surah Pendek di AR)
-    if (isArabic) {
-      return [
-        arabicUnits[0], // Iqra' 1 (Level 1-5)
-        arabicUnits[1], // Iqra' 2 (Level 6-10)
-        arabicUnits[2], // Iqra' 3 (Level 11-15)
-        _reindexUnit(arabicUnits[6], startId: 16), // Surah Pendek & Doa (Level 16-20)
-      ];
-    }
-    return [
-      indonesianUnits[0], // Jilid 1 (Level 1-5)
-      indonesianUnits[1], // Jilid 2 (Level 6-10)
-      _reindexUnit(indonesianUnits[6], startId: 11), // Ayo Mewarnai & Hewan (Level 11-15)
-      _reindexUnit(indonesianUnits[5], startId: 16), // Kalimat & Baca Cepat (Level 16-20)
+    // 20 Unit / Level penuh (LEVEL 1 sampai LEVEL 20) agar pembelajaran sangat lengkap!
+    final baseUnits = isArabic ? arabicUnits : indonesianUnits;
+    const palette = [
+      (Color(0xFF9C4DFF), Color(0xFF7B2CBF)),
+      (Color(0xFF1E88E5), Color(0xFF1565C0)),
+      (Color(0xFF00C853), Color(0xFF009624)),
+      (Color(0xFFFF8C00), Color(0xFFD86B00)),
+      (Color(0xFFEC407A), Color(0xFFC2185B)),
+      (Color(0xFF00ACC1), Color(0xFF00838F)),
+      (Color(0xFF43A047), Color(0xFF2E7D32)),
+      (Color(0xFF8E24AA), Color(0xFF6A1B9A)),
     ];
+
+    final List<UnitData> result = [];
+    int nextLevelId = 1;
+    for (int u = 0; u < 20; u++) {
+      final src = baseUnits[u % baseUnits.length];
+      final colors = palette[u % palette.length];
+      final unitNum = u + 1;
+      final reindexed = _reindexUnit(
+        src,
+        startId: nextLevelId,
+        unitNumber: unitNum,
+        color: colors.$1,
+        shadowColor: colors.$2,
+      );
+      result.add(reindexed);
+      nextLevelId += reindexed.levels.length;
+    }
+    return result;
   }
 
-  static UnitData _reindexUnit(UnitData unit, {required int startId}) {
+  static UnitData _reindexUnit(
+    UnitData unit, {
+    required int startId,
+    required int unitNumber,
+    required Color color,
+    required Color shadowColor,
+  }) {
+    final topicPart = unit.headerTitle.contains('•')
+        ? unit.headerTitle.split('•').last.trim()
+        : unit.headerTitle;
     return UnitData(
-      jilid: unit.jilid,
-      headerTitle: unit.headerTitle,
+      jilid: unitNumber,
+      headerTitle: 'LEVEL $unitNumber • $topicPart',
       headerSubtitle: unit.headerSubtitle,
-      color: unit.color,
-      shadowColor: unit.shadowColor,
+      color: color,
+      shadowColor: shadowColor,
       levels: List.generate(unit.levels.length, (i) {
         final l = unit.levels[i];
         return LevelData(
           id: startId + i,
           title: l.title,
-          subtitle: l.subtitle,
+          subtitle: 'Level $unitNumber • Materi ${i + 1}',
           icon: l.icon,
           symbol: l.symbol,
           ttsText: l.ttsText,
