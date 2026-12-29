@@ -262,44 +262,57 @@ class _PracticeScreenState extends State<PracticeScreen> {
           ),
         ),
         const SizedBox(height: 20),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            OutlinedButton.icon(
-              onPressed: () {
-                setState(() {
-                  _cardIndex = (_cardIndex - 1 + cards.length) % cards.length;
-                  _showWordSide = false;
-                });
-              },
-              icon: const Icon(Icons.arrow_back_rounded, size: 18),
-              label: const Text('Sebelum', style: TextStyle(fontSize: 13)),
-              style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        if (cards.length > 1)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              if (safeIndex > 0)
+                OutlinedButton.icon(
+                  onPressed: () {
+                    setState(() {
+                      _cardIndex = safeIndex - 1;
+                      _showWordSide = false;
+                    });
+                  },
+                  icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                  label: const Text('Sebelum', style: TextStyle(fontSize: 13)),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                )
+              else
+                const SizedBox(width: 96),
+              Text(
+                '${safeIndex + 1} / ${cards.length}',
+                style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.grey, fontSize: 13),
               ),
-            ),
-            Text(
-              '${safeIndex + 1} / ${cards.length}',
-              style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.grey, fontSize: 13),
-            ),
-            ElevatedButton.icon(
-              onPressed: () {
-                setState(() {
-                  _cardIndex = (_cardIndex + 1) % cards.length;
-                  _showWordSide = false;
-                });
-              },
-              icon: const Text('Berikut', style: TextStyle(color: Colors.white, fontSize: 13)),
-              label: const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 18),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF1E88E5),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-              ),
-            ),
-          ],
-        ),
+              if (safeIndex < cards.length - 1)
+                ElevatedButton.icon(
+                  onPressed: () {
+                    setState(() {
+                      _cardIndex = safeIndex + 1;
+                      _showWordSide = false;
+                    });
+                  },
+                  icon: const Text('Berikut', style: TextStyle(color: Colors.white, fontSize: 13)),
+                  label: const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 18),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF1E88E5),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                )
+              else
+                const SizedBox(width: 96),
+            ],
+          )
+        else
+          const Text(
+            '1 / 1 • Selesaikan level di Home untuk membuka kartu berikutnya',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12, color: Colors.grey),
+          ),
       ],
     );
   }
