@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart';
@@ -15,6 +16,7 @@ class SubExercise {
   final List<String> wordTiles;
   final String ttsText;
   final List<String> expectedVoiceKeywords;
+  final bool isRemedial;
 
   const SubExercise({
     required this.type,
@@ -26,7 +28,21 @@ class SubExercise {
     this.wordTiles = const [],
     this.ttsText = '',
     this.expectedVoiceKeywords = const [],
+    this.isRemedial = false,
   });
+
+  SubExercise asRemedial() => SubExercise(
+        type: type,
+        prompt: prompt,
+        mainSymbol: mainSymbol,
+        helperText: helperText,
+        options: options,
+        correctAnswer: correctAnswer,
+        wordTiles: wordTiles,
+        ttsText: ttsText,
+        expectedVoiceKeywords: expectedVoiceKeywords,
+        isRemedial: true,
+      );
 }
 
 class LessonScreen extends StatefulWidget {
@@ -49,6 +65,7 @@ class LessonScreen extends StatefulWidget {
 
 class _LessonScreenState extends State<LessonScreen> {
   late final List<SubExercise> _exercises;
+  late final int _initialExerciseCount;
   int _currentIndex = 0;
   int _correctCount = 0;
 
@@ -65,19 +82,22 @@ class _LessonScreenState extends State<LessonScreen> {
   bool _isSpeaking = false;
   bool _isListening = false;
   bool _voiceMatched = false;
+  bool _hasSpokenAttempt = false;
   String _recognizedText = '';
   String? _voiceFeedback;
 
   @override
   void initState() {
     super.initState();
-    _exercises = _generateExercises();
+    _exercises = List<SubExercise>.from(_generateExercises());
+    _initialExerciseCount = _exercises.length;
     _initTts();
   }
 
   Future<void> _initTts() async {
     await _tts.setLanguage(widget.isArabic ? 'ar-SA' : 'id-ID');
-    await _tts.setSpeechRate(0.45);
+    // Kecepatan sedang/natural: 0.72 di Web, 0.42 di HP Android/iOS
+    await _tts.setSpeechRate(kIsWeb ? 0.72 : 0.42);
     await _tts.setPitch(1.0);
     _tts.setCompletionHandler(() {
       if (mounted) setState(() => _isSpeaking = false);
@@ -96,7 +116,27 @@ class _LessonScreenState extends State<LessonScreen> {
     setState(() => _isSpeaking = true);
     await _tts.stop();
     await _tts.setLanguage(widget.isArabic ? 'ar-SA' : 'id-ID');
+    await _tts.setSpeechRate(kIsWeb ? 0.72 : 0.42);
     await _tts.speak(text);
+  }
+
+  bool _isVoiceExactMatch(String spokenRaw, List<String> expectedList) {
+    final normalized = spokenRaw
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9\u0600-\u06FF\s]'), '')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    if (normalized.isEmpty) return false;
+    final compact = normalized.replaceAll(' ', '');
+
+    for (final kw in expectedList) {
+      final kwNorm = kw.toLowerCase().trim();
+      final kwCompact = kwNorm.replaceAll(' ', '');
+      if (normalized == kwNorm || compact == kwCompact) {
+        return true;
+      }
+    }
+    return false;
   }
 
   Future<void> _toggleListen(SubExercise ex) async {
@@ -142,13 +182,12 @@ class _LessonScreenState extends State<LessonScreen> {
         listenMode: ListenMode.confirmation,
       ),
       onResult: (result) {
-        final spoken = result.recognizedWords.trim().toLowerCase();
+        final spoken = result.recognizedWords.trim();
         if (!mounted) return;
-        final matched = ex.expectedVoiceKeywords.any(
-          (kw) => spoken.contains(kw.toLowerCase()),
-        );
+        final matched = _isVoiceExactMatch(spoken, ex.expectedVoiceKeywords);
         setState(() {
-          _recognizedText = result.recognizedWords;
+          _recognizedText = spoken;
+          if (spoken.isNotEmpty) _hasSpokenAttempt = true;
           if (matched) {
             _voiceMatched = true;
             _isListening = false;
@@ -159,7 +198,7 @@ class _LessonScreenState extends State<LessonScreen> {
             _isListening = false;
             _voiceFeedback = spoken.isEmpty
                 ? 'Suara belum terdengar. Coba klik mikrofon dan ucapkan lagi!'
-                : 'Belum sesuai (terdengar: "${result.recognizedWords}"). Coba ucapkan "${ex.ttsText}" lagi!';
+                : 'Belum sesuai (terdengar: "$spoken"). Seharusnya: "${ex.mainSymbol}". Klik PERIKSA untuk lanjut ke remedial atau coba ucapkan lagi.';
           }
         });
       },
@@ -213,8 +252,9 @@ class _LessonScreenState extends State<LessonScreen> {
           prompt: 'Dengarkan lalu ucapkan huruf vokal ini',
           mainSymbol: 'A  I  U',
           helperText: 'Ucapkan dengan jelas: "A" seperti Apel, "I" seperti Ikan, "U" seperti Ular.',
-          ttsText: 'A I U',
-          expectedVoiceKeywords: ['a', 'i', 'u', 'aiu', 'apel'],
+          ttsText: 'A, I, U',
+          expectedVoiceKeywords: ['a i u', 'aiu'],
+          correctAnswer: 'A I U',
         ),
         SubExercise(
           type: SubExerciseType.multipleChoice,
@@ -238,8 +278,9 @@ class _LessonScreenState extends State<LessonScreen> {
           prompt: 'Dengarkan lalu ucapkan huruf konsonan ini',
           mainSymbol: 'B  C  D',
           helperText: 'Rapatkan bibir untuk "B", ucapkan "C" seperti Ceri, dan "D" seperti Dadu.',
-          ttsText: 'B C D',
-          expectedVoiceKeywords: ['b', 'c', 'd', 'be', 'ce', 'de', 'bcd'],
+          ttsText: 'B, C, D',
+          expectedVoiceKeywords: ['b c d', 'bcd', 'be ce de'],
+          correctAnswer: 'B C D',
         ),
         SubExercise(
           type: SubExerciseType.multipleChoice,
@@ -263,8 +304,9 @@ class _LessonScreenState extends State<LessonScreen> {
           prompt: 'Dengarkan lalu ucapkan kata ini',
           mainSymbol: 'BA - JU',
           helperText: 'Baca perlahan: BA... JU... menjadi BAJU!',
-          ttsText: 'Baju',
-          expectedVoiceKeywords: ['baju', 'ba ju', 'ba'],
+          ttsText: 'Ba, ju. Baju',
+          expectedVoiceKeywords: ['baju', 'ba ju'],
+          correctAnswer: 'BAJU',
         ),
         SubExercise(
           type: SubExerciseType.multipleChoice,
@@ -326,6 +368,7 @@ class _LessonScreenState extends State<LessonScreen> {
           helperText: 'Ini huruf "BA" (1 titik di bawah). Rapatkan kedua bibir lembut lalu ucapkan "BA!".',
           ttsText: 'بَ',
           expectedVoiceKeywords: ['ba', 'bah', 'ب', 'با', 'باء'],
+          correctAnswer: 'BA (ب)',
         ),
         SubExercise(
           type: SubExerciseType.multipleChoice,
@@ -351,6 +394,7 @@ class _LessonScreenState extends State<LessonScreen> {
           helperText: 'Ini huruf "TA" (2 titik di atas). Ujung lidah menyentuh pangkal gigi atas.',
           ttsText: 'تَ',
           expectedVoiceKeywords: ['ta', 'tah', 'ت', 'تا', 'تاء'],
+          correctAnswer: 'TA (ت)',
         ),
         SubExercise(
           type: SubExerciseType.multipleChoice,
@@ -376,6 +420,7 @@ class _LessonScreenState extends State<LessonScreen> {
           helperText: 'Ini huruf "TSA" (3 titik di atas). Ujung lidah sedikit keluar di antara gigi.',
           ttsText: 'ثَ',
           expectedVoiceKeywords: ['tsa', 'sa', 'ث', 'ثا', 'ثاء'],
+          correctAnswer: 'TSA (ث)',
         ),
         SubExercise(
           type: SubExerciseType.multipleChoice,
@@ -399,9 +444,8 @@ class _LessonScreenState extends State<LessonScreen> {
     final ex = _exercises[_currentIndex];
     switch (ex.type) {
       case SubExerciseType.intro:
-        // Pada mode Membaca, wajib ucapkan suara dengan benar dulu baru bisa lanjut!
         if (!widget.isWriting && ex.expectedVoiceKeywords.isNotEmpty) {
-          return _voiceMatched;
+          return _hasSpokenAttempt;
         }
         return true;
       case SubExerciseType.multipleChoice:
@@ -417,7 +461,11 @@ class _LessonScreenState extends State<LessonScreen> {
     final ex = _exercises[_currentIndex];
     bool correct = true;
 
-    if (ex.type == SubExerciseType.multipleChoice) {
+    if (ex.type == SubExerciseType.intro &&
+        !widget.isWriting &&
+        ex.expectedVoiceKeywords.isNotEmpty) {
+      correct = _voiceMatched;
+    } else if (ex.type == SubExerciseType.multipleChoice) {
       correct = _selectedOption == ex.correctAnswer;
     } else if (ex.type == SubExerciseType.buildWord) {
       correct = _builtTiles.join('') == ex.correctAnswer;
@@ -428,7 +476,12 @@ class _LessonScreenState extends State<LessonScreen> {
     setState(() {
       _checked = true;
       _isCorrect = correct;
-      if (correct) _correctCount++;
+      if (correct) {
+        if (!ex.isRemedial) _correctCount++;
+      } else {
+        // Masukkan ke antrean remedial di slide terakhir agar wajib diulang sampai benar!
+        _exercises.add(ex.asRemedial());
+      }
     });
   }
 
@@ -442,18 +495,19 @@ class _LessonScreenState extends State<LessonScreen> {
         _checked = false;
         _isCorrect = false;
         _voiceMatched = false;
+        _hasSpokenAttempt = false;
         _recognizedText = '';
         _voiceFeedback = null;
       });
     } else {
-      // Selesai semua sub-latihan -> catat progres asli ke AppState & Firestore!
+      // Selesai semua sub-latihan (termasuk remedial) -> catat progres asli ke AppState & Firestore!
       final streakUpdated = appState.completeLetter();
       _showCompletionDialog(streakUpdated: streakUpdated);
     }
   }
 
   void _showCompletionDialog({required bool streakUpdated}) {
-    final accuracy = ((_correctCount / _exercises.length) * 100).round();
+    final accuracy = ((_correctCount / _initialExerciseCount) * 100).round().clamp(0, 100);
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -711,14 +765,36 @@ class _LessonScreenState extends State<LessonScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      widget.levelTitle,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF9C4DFF),
-                        letterSpacing: 0.6,
-                      ),
+                    Row(
+                      children: [
+                        Text(
+                          widget.levelTitle,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF9C4DFF),
+                            letterSpacing: 0.6,
+                          ),
+                        ),
+                        if (ex.isRemedial) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFEBEE),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Text(
+                              'REMEDIAL 🔄',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.red,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                     const SizedBox(height: 6),
                     Text(
@@ -1075,7 +1151,7 @@ class _LessonScreenState extends State<LessonScreen> {
                   child: Text(
                     _isCorrect
                         ? 'Hebat! Jawabanmu benar! 🌟'
-                        : 'Kurang tepat. Jawaban benar: ${ex.correctAnswer}',
+                        : 'Salah! Jawaban benar: ${ex.correctAnswer}. Soal ini akan diulang di slide Remedial.',
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 14,
@@ -1103,7 +1179,9 @@ class _LessonScreenState extends State<LessonScreen> {
             child: Text(
               _checked
                   ? (_currentIndex == _exercises.length - 1 ? 'SELESAI' : 'LANJUTKAN')
-                  : (ex.type == SubExerciseType.intro ? 'MENGERTI, LANJUT' : 'PERIKSA'),
+                  : (ex.type == SubExerciseType.intro && (widget.isWriting || ex.expectedVoiceKeywords.isEmpty)
+                      ? 'MENGERTI, LANJUT'
+                      : 'PERIKSA'),
               style: const TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.bold,
