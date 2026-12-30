@@ -11,6 +11,15 @@ class PracticeScreen extends StatefulWidget {
   State<PracticeScreen> createState() => _PracticeScreenState();
 }
 
+enum _CanvasTool { scroll, pencil, eraser }
+
+class _DrawnStroke {
+  final List<Offset> points;
+  final Color color;
+  final double width;
+  _DrawnStroke({required this.points, required this.color, required this.width});
+}
+
 class _PracticeScreenState extends State<PracticeScreen> {
   // Mode 0: Flashcard Huruf, Mode 1: Papan Tulis Bebas, Mode 2: Huruf & Bunyi
   int _selectedMode = 0;
@@ -20,8 +29,9 @@ class _PracticeScreenState extends State<PracticeScreen> {
   bool _showWordSide = false;
 
   // Freehand canvas state
-  final List<Offset?> _points = [];
+  final List<_DrawnStroke> _strokes = [];
   Color _brushColor = const Color(0xFFFF8C00);
+  _CanvasTool _activeTool = _CanvasTool.scroll;
   int _guideIndex = 0;
 
   // Huruf & Bunyi (TTS) state
@@ -302,13 +312,19 @@ class _PracticeScreenState extends State<PracticeScreen> {
     final safeGuide = (_guideIndex % unlockedCount).clamp(0, unlockedCount - 1);
     final currentGuide = guides[safeGuide];
     const colors = [
-      Color(0xFFFF8C00),
-      Color(0xFF1E88E5),
-      Color(0xFF00C853),
-      Color(0xFF9C4DFF),
+      Color(0xFFE53935), // Merah
+      Color(0xFFFF8C00), // Oranye
+      Color(0xFFFDD835), // Kuning
+      Color(0xFF00C853), // Hijau
+      Color(0xFF1E88E5), // Biru
+      Color(0xFF9C4DFF), // Ungu
+      Color(0xFFEC407A), // Pink
+      Color(0xFF2D3142), // Hitam
     ];
+    final canDraw = _activeTool == _CanvasTool.pencil || _activeTool == _CanvasTool.eraser;
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(
           height: 44,
@@ -331,7 +347,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
                       guides[i],
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
-                        fontSize: 16,
+                        fontSize: 15,
                         color: isLocked
                             ? Colors.grey
                             : (active ? Colors.white : const Color(0xFF2D3142)),
@@ -354,77 +370,202 @@ class _PracticeScreenState extends State<PracticeScreen> {
                   }
                   setState(() {
                     _guideIndex = i;
-                    _points.clear();
+                    _strokes.clear();
                   });
                 },
               );
             },
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
+
+        // Toolbar: Pensil, Penghapus, dan Bersihkan (Hapus Semua)
+        Row(
+          children: [
+            _buildToolButton(
+              icon: Icons.edit_rounded,
+              label: 'Pensil',
+              active: _activeTool == _CanvasTool.pencil,
+              activeColor: const Color(0xFFFF8C00),
+              onTap: () => setState(() {
+                _activeTool = _activeTool == _CanvasTool.pencil
+                    ? _CanvasTool.scroll
+                    : _CanvasTool.pencil;
+              }),
+            ),
+            const SizedBox(width: 8),
+            _buildToolButton(
+              icon: Icons.auto_fix_normal_rounded,
+              label: 'Penghapus',
+              active: _activeTool == _CanvasTool.eraser,
+              activeColor: const Color(0xFF1E88E5),
+              onTap: () => setState(() {
+                _activeTool = _activeTool == _CanvasTool.eraser
+                    ? _CanvasTool.scroll
+                    : _CanvasTool.eraser;
+              }),
+            ),
+            const Spacer(),
+            TextButton.icon(
+              onPressed: () => setState(() => _strokes.clear()),
+              icon: const Icon(Icons.delete_outline, color: Colors.red, size: 18),
+              label: const Text('Hapus Semua', style: TextStyle(color: Colors.red, fontSize: 12)),
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          _activeTool == _CanvasTool.pencil
+              ? 'Mode Pensil aktif: gambar/warnai di papan tulis.'
+              : _activeTool == _CanvasTool.eraser
+                  ? 'Mode Penghapus aktif: usap bagian yang ingin dihapus.'
+                  : 'Mode Scroll: ketuk ikon Pensil untuk mulai menggambar.',
+          style: const TextStyle(fontSize: 11, color: Colors.grey),
+        ),
+        const SizedBox(height: 10),
+
+        // Papan Tulis (FittedBox agar teks tidak pernah terpotong di layar HP kecil!)
         Container(
-          height: 270,
+          height: 260,
           width: double.infinity,
+          clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: const Color(0xFFFFCC80), width: 2),
+            border: Border.all(
+              color: canDraw ? const Color(0xFFFF8C00) : const Color(0xFFFFCC80),
+              width: canDraw ? 2.5 : 2,
+            ),
           ),
           child: Stack(
             alignment: Alignment.center,
             children: [
-              Text(
-                currentGuide,
-                style: TextStyle(
-                  fontSize: 150,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.grey.withValues(alpha: 0.18),
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    currentGuide,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 120,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.grey.withValues(alpha: 0.2),
+                    ),
+                  ),
                 ),
               ),
-              GestureDetector(
-                onPanUpdate: (d) => setState(() => _points.add(d.localPosition)),
-                onPanEnd: (_) => setState(() => _points.add(null)),
+              Positioned.fill(
                 child: CustomPaint(
-                  painter: _FreeDrawPainter(_points, _brushColor),
-                  size: Size.infinite,
+                  painter: _FreeDrawPainter(_strokes),
+                ),
+              ),
+              if (canDraw)
+                Positioned.fill(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onPanStart: (d) {
+                      setState(() {
+                        _strokes.add(_DrawnStroke(
+                          points: [d.localPosition],
+                          color: _activeTool == _CanvasTool.eraser
+                              ? Colors.white
+                              : _brushColor,
+                          width: _activeTool == _CanvasTool.eraser ? 22.0 : 9.0,
+                        ));
+                      });
+                    },
+                    onPanUpdate: (d) {
+                      if (_strokes.isEmpty) return;
+                      setState(() {
+                        _strokes.last.points.add(d.localPosition);
+                      });
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        // Palet Warna Lengkap (8 warna ceria)
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          alignment: WrapAlignment.center,
+          children: colors.map((c) {
+            final selected = _brushColor == c && _activeTool == _CanvasTool.pencil;
+            return InkWell(
+              borderRadius: BorderRadius.circular(20),
+              mouseCursor: SystemMouseCursors.click,
+              onTap: () => setState(() {
+                _brushColor = c;
+                _activeTool = _CanvasTool.pencil;
+              }),
+              child: Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: c,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: selected ? Colors.black87 : Colors.grey.shade300,
+                    width: selected ? 3 : 1.5,
+                  ),
+                ),
+                child: selected
+                    ? const Icon(Icons.check, color: Colors.white, size: 16)
+                    : null,
+              ),
+            );
+          }).toList(),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildToolButton({
+    required IconData icon,
+    required String label,
+    required bool active,
+    required Color activeColor,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: active ? activeColor : Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        mouseCursor: SystemMouseCursors.click,
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: active ? activeColor : Colors.grey.shade300,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 17, color: active ? Colors.white : Colors.black87),
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: active ? Colors.white : Colors.black87,
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 14),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              children: colors.map((c) {
-                final selected = _brushColor == c;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(20),
-                    onTap: () => setState(() => _brushColor = c),
-                    child: Container(
-                      width: 30,
-                      height: 30,
-                      decoration: BoxDecoration(
-                        color: c,
-                        shape: BoxShape.circle,
-                        border: selected ? Border.all(color: Colors.black87, width: 2.5) : null,
-                      ),
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
-            TextButton.icon(
-              onPressed: () => setState(() => _points.clear()),
-              icon: const Icon(Icons.delete_outline, color: Colors.red),
-              label: const Text('Bersihkan', style: TextStyle(color: Colors.red)),
-            ),
-          ],
-        ),
-      ],
+      ),
     );
   }
 
@@ -550,19 +691,21 @@ class _PracticeScreenState extends State<PracticeScreen> {
 }
 
 class _FreeDrawPainter extends CustomPainter {
-  final List<Offset?> points;
-  final Color color;
-  _FreeDrawPainter(this.points, this.color);
+  final List<_DrawnStroke> strokes;
+  _FreeDrawPainter(this.strokes);
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = 9.0;
-    for (int i = 0; i < points.length - 1; i++) {
-      if (points[i] != null && points[i + 1] != null) {
-        canvas.drawLine(points[i]!, points[i + 1]!, paint);
+    for (final stroke in strokes) {
+      final paint = Paint()
+        ..color = stroke.color
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = stroke.width;
+      for (int i = 0; i < stroke.points.length - 1; i++) {
+        canvas.drawLine(stroke.points[i], stroke.points[i + 1], paint);
+      }
+      if (stroke.points.length == 1) {
+        canvas.drawCircle(stroke.points.first, stroke.width / 2, paint);
       }
     }
   }
