@@ -4,52 +4,29 @@
     android:height="64dp"
     android:viewportWidth="64"
     android:viewportHeight="64">
-    <!-- Left & Right Ear Tufts -->
-    <path
-        android:fillColor="#FFE65100"
-        android:pathData="M14,22 L10,8 L24,16 Z" />
-    <path
-        android:fillColor="#FFE65100"
-        android:pathData="M50,22 L54,8 L40,16 Z" />
+    <!-- Cheerful Sparkle -->
+    <path android:fillColor="#FFFFF59D" android:pathData="M54,12 L55.5,8 L57,12 L61,13.5 L57,15 L55.5,19 L54,15 L50,13.5 Z" />
+    <!-- Ear Tufts -->
+    <path android:fillColor="#FFD84315" android:pathData="M14,22 L10,8 L24,16 Z" />
+    <path android:fillColor="#FFD84315" android:pathData="M50,22 L54,8 L40,16 Z" />
+    <!-- Waving Cheerful Right Wing + Left Wing -->
+    <path android:fillColor="#FFE65100" android:pathData="M11,34 C5,39 7,49 15,51 C14,45 14,39 11,34 Z" />
+    <path android:fillColor="#FFE65100" android:pathData="M52,33 C60,26 59,17 50,22 C50,27 50,30 52,33 Z" />
     <!-- Body -->
-    <path
-        android:fillColor="#FFFF8C00"
-        android:pathData="M32,12 C18,12 10,23 10,37 C10,51 19,58 32,58 C45,58 54,51 54,37 C54,23 46,12 32,12 Z" />
+    <path android:fillColor="#FFFF8C00" android:pathData="M32,12 C18,12 10,23 10,37 C10,51 19,58 32,58 C45,58 54,51 54,37 C54,23 46,12 32,12 Z" />
     <!-- Belly -->
-    <path
-        android:fillColor="#FFFFE0B2"
-        android:pathData="M32,34 C23,34 18,41 18,48 C18,54 24,57 32,57 C40,57 46,54 46,48 C46,41 41,34 32,34 Z" />
-    <!-- Left & Right Wings -->
-    <path
-        android:fillColor="#FFE65100"
-        android:pathData="M11,33 C6,38 7,48 15,50 C14,44 14,38 11,33 Z" />
-    <path
-        android:fillColor="#FFE65100"
-        android:pathData="M53,33 C58,38 57,48 49,50 C50,44 50,38 53,33 Z" />
-    <!-- Left Eye White -->
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M23,26 m-8,0 a8,8 0 1,0 16,0 a8,8 0 1,0 -16,0" />
-    <!-- Right Eye White -->
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M41,26 m-8,0 a8,8 0 1,0 16,0 a8,8 0 1,0 -16,0" />
-    <!-- Pupils -->
-    <path
-        android:fillColor="#FF2D3142"
-        android:pathData="M24,26 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
-    <path
-        android:fillColor="#FF2D3142"
-        android:pathData="M40,26 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
-    <!-- Eye Sparkles -->
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M25.5,24.5 m-1.5,0 a1.5,1.5 0 1,0 3,0 a1.5,1.5 0 1,0 -3,0" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M41.5,24.5 m-1.5,0 a1.5,1.5 0 1,0 3,0 a1.5,1.5 0 1,0 -3,0" />
-    <!-- Beak -->
-    <path
-        android:fillColor="#FFFFD54F"
-        android:pathData="M28,31 L36,31 L32,38 Z" />
+    <path android:fillColor="#FFFFE0B2" android:pathData="M32,35 C23,35 18,42 18,49 C18,55 24,57 32,57 C40,57 46,55 46,49 C46,42 41,35 32,35 Z" />
+    <!-- Big Expressive White Eyes -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M23,26 m-8,0 a8,8 0 1,0 16,0 a8,8 0 1,0 -16,0" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M41,26 m-8,0 a8,8 0 1,0 16,0 a8,8 0 1,0 -16,0" />
+    <!-- Happy Bright Pupils + Sparkles -->
+    <path android:fillColor="#FF2D3142" android:pathData="M24,25.5 m-4.2,0 a4.2,4.2 0 1,0 8.4,0 a4.2,4.2 0 1,0 -8.4,0" />
+    <path android:fillColor="#FF2D3142" android:pathData="M40,25.5 m-4.2,0 a4.2,4.2 0 1,0 8.4,0 a4.2,4.2 0 1,0 -8.4,0" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M25.5,24 m-1.6,0 a1.6,1.6 0 1,0 3.2,0 a1.6,1.6 0 1,0 -3.2,0" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M41.5,24 m-1.6,0 a1.6,1.6 0 1,0 3.2,0 a1.6,1.6 0 1,0 -3.2,0" />
+    <!-- Rosy Cheeks -->
+    <path android:fillColor="#FFFF8A80" android:pathData="M15.5,33 m-3,0 a3,2 0 1,0 6,0 a3,2 0 1,0 -6,0" />
+    <path android:fillColor="#FFFF8A80" android:pathData="M48.5,33 m-3,0 a3,2 0 1,0 6,0 a3,2 0 1,0 -6,0" />
+    <!-- Smiling Golden Beak -->
+    <path android:fillColor="#FFFFD54F" android:pathData="M27.5,31 Q32,29 36.5,31 L32,39 Z" />
 </vector>

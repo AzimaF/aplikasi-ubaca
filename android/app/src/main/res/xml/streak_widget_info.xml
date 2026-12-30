@@ -3,7 +3,7 @@
     android:initialLayout="@layout/streak_widget"
     android:minWidth="130dp"
     android:minHeight="56dp"
-    android:resizeMode="horizontal|vertical"
+    android:resizeMode="none"
     android:targetCellWidth="2"
     android:targetCellHeight="1"
     android:updatePeriodMillis="1800000"
