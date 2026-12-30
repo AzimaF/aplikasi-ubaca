@@ -18,7 +18,13 @@ class _DrawnStroke {
   final List<Offset> points;
   final Color color;
   final double width;
-  _DrawnStroke({required this.points, required this.color, required this.width});
+  final bool isEraser;
+  _DrawnStroke({
+    required this.points,
+    required this.color,
+    required this.width,
+    this.isEraser = false,
+  });
 }
 
 class _PracticeScreenState extends State<PracticeScreen> {
@@ -587,10 +593,9 @@ class _PracticeScreenState extends State<PracticeScreen> {
                       setState(() {
                         _strokes.add(_DrawnStroke(
                           points: [d.localPosition],
-                          color: _activeTool == _CanvasTool.eraser
-                              ? Colors.white
-                              : _brushColor,
+                          color: _brushColor,
                           width: _activeTool == _CanvasTool.eraser ? 22.0 : 9.0,
+                          isEraser: _activeTool == _CanvasTool.eraser,
                         ));
                       });
                     },
@@ -853,9 +858,13 @@ class _FreeDrawPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    // Gunakan saveLayer + BlendMode.clear agar penghapus hanya menghapus coretan warna
+    // tanpa menutupi/menghapus gambar atau huruf panduan di belakangnya.
+    canvas.saveLayer(Offset.zero & size, Paint());
     for (final stroke in strokes) {
       final paint = Paint()
-        ..color = stroke.color
+        ..color = stroke.isEraser ? Colors.transparent : stroke.color
+        ..blendMode = stroke.isEraser ? BlendMode.clear : BlendMode.srcOver
         ..strokeCap = StrokeCap.round
         ..strokeWidth = stroke.width;
       for (int i = 0; i < stroke.points.length - 1; i++) {
@@ -865,6 +874,7 @@ class _FreeDrawPainter extends CustomPainter {
         canvas.drawCircle(stroke.points.first, stroke.width / 2, paint);
       }
     }
+    canvas.restore();
   }
 
   @override
