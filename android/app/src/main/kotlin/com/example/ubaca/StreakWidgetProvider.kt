@@ -20,13 +20,14 @@ class StreakWidgetProvider : HomeWidgetProvider() {
                 val studiedToday = widgetData.getBoolean("studied_today", false)
 
                 val status = when {
-                    studiedToday && streak > 0 -> "Hebat! Lanjut besok!"
-                    streak > 0 -> "Jangan padam!"
-                    else -> "Yuk belajar!"
+                    studiedToday && streak > 0 -> "Hebat!"
+                    streak > 0 -> "Ayo belajar!"
+                    else -> "Yuk mulai!"
                 }
 
                 val mascotDrawable = when {
                     studiedToday && streak > 0 -> R.drawable.ic_ubaca_owl_excited
+                    streak > 0 -> R.drawable.ic_ubaca_owl
                     else -> R.drawable.ic_ubaca_owl_crying
                 }
 
