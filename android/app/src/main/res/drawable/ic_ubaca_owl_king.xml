@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <!-- Golden Royal Crown -->
+    <path android:fillColor="#FFFFD54F" android:pathData="M18,18 L20,6 L27,13 L32,4 L37,13 L44,6 L46,18 Z" />
+    <path android:fillColor="#FFFFA000" android:pathData="M18,16 L46,16 L46,19 L18,19 Z" />
+    <path android:fillColor="#FFE53935" android:pathData="M32,12 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0" />
+    <!-- Royal Wings -->
+    <path android:fillColor="#FFE65100" android:pathData="M11,35 C6,39 7,49 15,52 C14,46 14,40 11,35 Z" />
+    <path android:fillColor="#FFE65100" android:pathData="M53,35 C58,39 57,49 49,52 C50,46 50,40 53,35 Z" />
+    <!-- Body -->
+    <path android:fillColor="#FFFF8C00" android:pathData="M32,18 C19,18 12,28 12,40 C12,52 20,59 32,59 C44,59 52,52 52,40 C52,28 45,18 32,18 Z" />
+    <!-- Belly -->
+    <path android:fillColor="#FFFFE0B2" android:pathData="M32,38 C24,38 19,44 19,50 C19,56 25,58 32,58 C39,58 45,56 45,50 C45,44 40,38 32,38 Z" />
+    <!-- Eye Whites -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M23,31 m-7,0 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M41,31 m-7,0 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0" />
+    <!-- Proud Happy Eyes -->
+    <path android:strokeColor="#FF2D3142" android:strokeWidth="2.8" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M19,32 Q23,26 27,32" />
+    <path android:strokeColor="#FF2D3142" android:strokeWidth="2.8" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M37,32 Q41,26 45,32" />
+    <!-- Rosy Cheeks -->
+    <path android:fillColor="#FFFF8A80" android:pathData="M16,37 m-2.8,0 a2.8,1.8 0 1,0 5.6,0 a2.8,1.8 0 1,0 -5.6,0" />
+    <path android:fillColor="#FFFF8A80" android:pathData="M48,37 m-2.8,0 a2.8,1.8 0 1,0 5.6,0 a2.8,1.8 0 1,0 -5.6,0" />
+    <!-- Beak -->
+    <path android:fillColor="#FFFFD54F" android:pathData="M28,35 L36,35 L32,42 Z" />
+</vector>

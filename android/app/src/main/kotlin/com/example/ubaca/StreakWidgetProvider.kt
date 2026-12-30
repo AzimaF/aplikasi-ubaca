@@ -19,16 +19,24 @@ class StreakWidgetProvider : HomeWidgetProvider() {
                 val stars = widgetData.getString("total_stars_str", null)?.toIntOrNull() ?: 0
                 val studiedToday = widgetData.getBoolean("studied_today", false)
 
+                // 5 Tier Ekspresi Burung Hantu (0 hingga 368+ hari / setahun penuh!)
                 val status = when {
-                    studiedToday && streak > 0 -> "Hebat!"
-                    streak > 0 -> "Ayo belajar!"
-                    else -> "Yuk mulai!"
+                    streak == 0 -> "Yuk mulai!"
+                    !studiedToday -> "Ayo belajar!"
+                    streak >= 365 -> "Juara Setahun! 👑"
+                    streak >= 100 -> "Legenda! 👑"
+                    streak >= 30 -> "On Fire! 🔥"
+                    streak >= 7 -> "Keren! 😎"
+                    else -> "Hebat!"
                 }
 
                 val mascotDrawable = when {
-                    studiedToday && streak > 0 -> R.drawable.ic_ubaca_owl_excited
-                    streak > 0 -> R.drawable.ic_ubaca_owl
-                    else -> R.drawable.ic_ubaca_owl_crying
+                    streak == 0 -> R.drawable.ic_ubaca_owl_crying
+                    !studiedToday -> R.drawable.ic_ubaca_owl
+                    streak >= 100 -> R.drawable.ic_ubaca_owl_king
+                    streak >= 30 -> R.drawable.ic_ubaca_owl_fire
+                    streak >= 7 -> R.drawable.ic_ubaca_owl_cool
+                    else -> R.drawable.ic_ubaca_owl_excited
                 }
 
                 setTextViewText(R.id.tv_streak_count, "🔥 $streak")
