@@ -122,6 +122,7 @@ class AppState extends ChangeNotifier {
         }
         notifyListeners();
         authService.syncProgress();
+        _syncMobileWidgetAndReminders();
       }
     } catch (_) {
       // ignore
@@ -152,6 +153,7 @@ class AppState extends ChangeNotifier {
     stars += count;
     notifyListeners();
     authService.syncProgress();
+    _syncMobileWidgetAndReminders();
   }
 
   String _formatDate(DateTime dt) =>
