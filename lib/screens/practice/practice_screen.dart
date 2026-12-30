@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
+import 'package:speech_to_text/speech_to_text.dart';
 import '../../data/curriculum_data.dart';
 import '../../services/app_state.dart';
 
@@ -32,16 +33,97 @@ class _PracticeScreenState extends State<PracticeScreen> {
   final List<_DrawnStroke> _strokes = [];
   Color _brushColor = const Color(0xFFFF8C00);
   _CanvasTool _activeTool = _CanvasTool.scroll;
+  bool _drawAnimalMode = false;
   int _guideIndex = 0;
 
-  // Huruf & Bunyi (TTS) state
+  // Huruf & Bunyi (TTS + STT) state
   final FlutterTts _tts = FlutterTts();
+  final SpeechToText _stt = SpeechToText();
   int? _playingSoundIndex;
+  int? _listeningIndex;
+  String? _practiceVoiceResult;
+  bool _practiceVoiceCorrect = false;
 
   @override
   void dispose() {
     _tts.stop();
+    _stt.stop();
     super.dispose();
+  }
+
+  Future<void> _practiceSpeak(int index, LevelData item) async {
+    if (_listeningIndex == index) {
+      await _stt.stop();
+      if (mounted) setState(() => _listeningIndex = null);
+      return;
+    }
+
+    final available = await _stt.initialize(
+      onStatus: (status) {
+        if ((status == 'done' || status == 'notListening') && mounted) {
+          setState(() => _listeningIndex = null);
+        }
+      },
+      onError: (_) {
+        if (mounted) {
+          setState(() {
+            _listeningIndex = null;
+            _practiceVoiceCorrect = false;
+            _practiceVoiceResult = 'Mikrofon tidak menangkap suara. Coba ucapkan lagi.';
+          });
+        }
+      },
+    );
+
+    if (!available) {
+      if (mounted) {
+        setState(() {
+          _listeningIndex = null;
+          _practiceVoiceCorrect = false;
+          _practiceVoiceResult = 'Izinkan akses mikrofon terlebih dahulu.';
+        });
+      }
+      return;
+    }
+
+    setState(() {
+      _listeningIndex = index;
+      _practiceVoiceCorrect = false;
+      _practiceVoiceResult = 'Mendengarkan "${item.title}"... 🎤';
+    });
+
+    await _stt.listen(
+      listenOptions: SpeechListenOptions(listenMode: ListenMode.confirmation),
+      onResult: (result) {
+        final spoken = result.recognizedWords.trim();
+        if (!mounted) return;
+        final norm = spoken
+            .toLowerCase()
+            .replaceAll(RegExp(r'[^a-z0-9\u0600-\u06FF\s]'), '')
+            .replaceAll(RegExp(r'\s+'), ' ')
+            .trim();
+        final compact = norm.replaceAll(' ', '');
+        final matched = item.voiceKeywords.any((kw) {
+          final k = kw.toLowerCase().trim();
+          return norm == k || compact == k.replaceAll(' ', '');
+        });
+
+        setState(() {
+          if (matched) {
+            _practiceVoiceCorrect = true;
+            _listeningIndex = null;
+            _practiceVoiceResult = 'Benar! Pelafalan "$spoken" tepat! 🎉';
+            _stt.stop();
+          } else if (result.finalResult) {
+            _practiceVoiceCorrect = false;
+            _listeningIndex = null;
+            _practiceVoiceResult = spoken.isEmpty
+                ? 'Suara belum terdengar. Coba lagi!'
+                : 'Belum sesuai (terdengar: "$spoken"). Coba ucapkan "${item.symbol}" lagi!';
+          }
+        });
+      },
+    );
   }
 
   Future<void> _playLetterSound(int index, String text, bool isArabic) async {
@@ -308,9 +390,12 @@ class _PracticeScreenState extends State<PracticeScreen> {
   }
 
   Widget _buildFreeCanvasView(List<LevelData> allLevels, int unlockedCount) {
-    final guides = allLevels.map((e) => e.symbol).toList();
+    final guides = allLevels
+        .map((e) => _drawAnimalMode ? '${e.wordEmoji} ${e.title}' : e.symbol)
+        .toList();
     final safeGuide = (_guideIndex % unlockedCount).clamp(0, unlockedCount - 1);
-    final currentGuide = guides[safeGuide];
+    final currentLevel = allLevels[safeGuide];
+    final currentGuide = _drawAnimalMode ? currentLevel.wordEmoji : currentLevel.symbol;
     const colors = [
       Color(0xFFE53935), // Merah
       Color(0xFFFF8C00), // Oranye
@@ -326,6 +411,37 @@ class _PracticeScreenState extends State<PracticeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // Pilihan Mode Panduan: Huruf vs Gambar Hewan/Benda (sesuai level terbuka di Home)
+        Row(
+          children: [
+            Expanded(
+              child: _buildToolButton(
+                icon: Icons.abc_rounded,
+                label: 'Tulis Huruf',
+                active: !_drawAnimalMode,
+                activeColor: const Color(0xFFFF8C00),
+                onTap: () => setState(() {
+                  _drawAnimalMode = false;
+                  _strokes.clear();
+                }),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _buildToolButton(
+                icon: Icons.pets_rounded,
+                label: 'Gambar Hewan',
+                active: _drawAnimalMode,
+                activeColor: const Color(0xFF43A047),
+                onTap: () => setState(() {
+                  _drawAnimalMode = true;
+                  _strokes.clear();
+                }),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
         SizedBox(
           height: 44,
           child: ListView.separated(
@@ -574,14 +690,38 @@ class _PracticeScreenState extends State<PracticeScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Ketuk materi yang terbuka untuk mendengarkan bunyi & pelafalannya:',
+          'Ketuk 🔊 untuk mendengarkan, atau 🎤 untuk latihan mengucapkan:',
           style: TextStyle(fontSize: 13, color: Colors.black54),
         ),
+        if (_practiceVoiceResult != null) ...[
+          const SizedBox(height: 10),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: _practiceVoiceCorrect
+                  ? const Color(0xFFE8F5E9)
+                  : (_listeningIndex != null ? const Color(0xFFFFF3E0) : const Color(0xFFFFEBEE)),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Text(
+              _practiceVoiceResult!,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: _practiceVoiceCorrect
+                    ? const Color(0xFF1B5E20)
+                    : (_listeningIndex != null ? const Color(0xFFE65100) : Colors.red.shade800),
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: 14),
         ...List.generate(items.length, (i) {
           final item = items[i];
           final isLocked = i >= unlockedCount;
           final isPlaying = _playingSoundIndex == i;
+          final isListening = _listeningIndex == i;
 
           return Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -669,15 +809,32 @@ class _PracticeScreenState extends State<PracticeScreen> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Icon(
-                        isLocked
-                            ? Icons.lock_rounded
-                            : (isPlaying ? Icons.graphic_eq : Icons.volume_up_rounded),
-                        color: isLocked
-                            ? Colors.grey
-                            : const Color(0xFF9C4DFF),
-                        size: 26,
-                      ),
+                      if (isLocked)
+                        const Icon(Icons.lock_rounded, color: Colors.grey, size: 24)
+                      else
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              tooltip: 'Dengarkan',
+                              onPressed: () => _playLetterSound(i, item.ttsText, isArabic),
+                              icon: Icon(
+                                isPlaying ? Icons.graphic_eq : Icons.volume_up_rounded,
+                                color: const Color(0xFF1E88E5),
+                                size: 24,
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'Ucapkan',
+                              onPressed: () => _practiceSpeak(i, item),
+                              icon: Icon(
+                                isListening ? Icons.stop_circle : Icons.mic_rounded,
+                                color: isListening ? Colors.red : const Color(0xFFFF8C00),
+                                size: 24,
+                              ),
+                            ),
+                          ],
+                        ),
                     ],
                   ),
                 ),
