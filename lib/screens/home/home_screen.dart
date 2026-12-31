@@ -605,7 +605,7 @@ class _HomeScreenState extends State<HomeScreen> {
         final globalIndex = level.id - 1;
         final isCompleted = globalIndex < completedCount;
         final isCurrent = globalIndex == completedCount;
-        final isLocked = globalIndex > completedCount;
+        final isLocked = appState.isDeveloperAccount ? false : globalIndex > completedCount;
         final alignX = offsets[index % offsets.length];
 
         return Padding(

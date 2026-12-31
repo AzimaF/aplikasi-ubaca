@@ -73,6 +73,11 @@ class AppState extends ChangeNotifier {
 
   bool get hasStudiedToday => lastStudyDate == _formatDate(DateTime.now());
 
+  /// Akun developer/admin (Fauzan Azima) dapat membuka seluruh level & materi untuk preview.
+  bool get isDeveloperAccount =>
+      userEmail.trim().toLowerCase() == 'azzamfauzan21@gmail.com' ||
+      userName.trim().toLowerCase() == 'fauzan azima';
+
   void _syncMobileWidgetAndReminders() {
     _saveLocalProgress();
     WidgetService.updateStreakWidget(

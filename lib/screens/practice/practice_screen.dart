@@ -160,7 +160,9 @@ class _PracticeScreenState extends State<PracticeScreen> {
             .expand((u) => u.levels)
             .toList();
         final totalCards = allLevels.length;
-        final unlockedCount = (appState.completedLetters + 1).clamp(1, totalCards);
+        final unlockedCount = appState.isDeveloperAccount
+            ? totalCards
+            : (appState.completedLetters + 1).clamp(1, totalCards);
         return Scaffold(
           backgroundColor: const Color(0xFFF8F9FE),
           body: SafeArea(
